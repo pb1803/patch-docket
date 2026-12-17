@@ -23,3 +23,7 @@
 **Version, training source hash, selected model and measured test metrics:** published *by the execution* in GitHub Actions training artifact as `metrics.json`. This document does not invent evaluation numbers.
 
 **Security:** never deserialize a joblib model from untrusted sources. Training artifacts come from this repository's workflow.
+
+## First measured run (2026-12-17)
+
+See [RESULTS.md](RESULTS.md) and the [completed GitHub training run](https://github.com/pb1803/patch-docket/actions/runs/50027655594). Its held-out repo-disjoint evaluation produced ROC-AUC 0.8069, AP 0.4071 (test positive rate 0.1304), and F1 0.4359 using a validation-selected threshold. These are SZZ-label benchmark scores, **not** probabilities that a developer's staged change will break.
