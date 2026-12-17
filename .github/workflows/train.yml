@@ -1,0 +1,46 @@
+name: Train risk baseline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/data.py"
+      - "src/patch_docket/features.py"
+      - "src/patch_docket/train.py"
+      - "src/patch_docket/audit.py"
+      - "pyproject.toml"
+      - ".github/workflows/train.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install training requirements
+        run: python -m pip install --upgrade pip && python -m pip install -e .
+      - name: Download licensed public dataset
+        run: python -m patch_docket.data --output data/raw/commits.parquet
+      - name: Audit schema and labels
+        run: python -m patch_docket.audit --data data/raw/commits.parquet --output artifacts/dataset_audit.json
+      - name: Train and evaluate on held-out repositories
+        run: python -m patch_docket.train --data data/raw/commits.parquet --output artifacts
+      - name: Store package versions
+        run: python -m pip freeze > artifacts/requirements-lock.txt
+      - name: Save models and reproducibility metadata
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-docket-risk-baseline
+          path: |
+            artifacts/
+            data/raw/commits.manifest.json
+          retention-days: 30
+          if-no-files-found: warn

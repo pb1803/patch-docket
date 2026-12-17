@@ -1,0 +1,25 @@
+# Patch Docket research model card — v0.1
+
+**Model type:** comparison among logistic regression and histogram gradient boosting on ten tabular features (seven directly from git diff, three deterministic derived ratios). A constant-prior dummy is included as a comparison baseline.
+
+**Intended use:** exploratory *ranking* of staged changes for inspection, across potentially unseen repositories.
+
+**Not intended for:** proving code will fail, asserting a vulnerability, deciding release gates without human review, attributing developer quality, or identifying files that actually break.
+
+**Target:** SZZ-identified bug-inducing commit (`y`); the label is heuristic and incomplete.
+
+**Training data:** CC BY 4.0 *git-jit-defects* (Kus 2026), 360k+ historical commits from 48 repositories. See `docs/DATASET.md`.
+
+**Risk/limitations:**
+1. SZZ creates noisy positives and incomplete negatives; the label is about later fixes, not immediate CI outcome.
+2. The dataset spans commits; a local `git add` stage can include changes much larger or smaller than training commits.
+3. Different languages, project norms, time periods and test-file naming rules cause distribution shifts.
+4. A model's 0–1 score is **not a calibrated probability of breakage**.
+5. No explanation or structural edge is inferred by the model; that will be a separate deterministic graph engine.
+6. This is a research baseline, not a substitute for tests and human code review.
+
+**Splitting:** deterministic repo-disjoint train, validation and test, no repository overlap. Validation chooses model and threshold; held-out test metrics include prevalence, ROC-AUC, average precision, Brier, F1, precision/recall and confusion matrix.
+
+**Version, training source hash, selected model and measured test metrics:** published *by the execution* in GitHub Actions training artifact as `metrics.json`. This document does not invent evaluation numbers.
+
+**Security:** never deserialize a joblib model from untrusted sources. Training artifacts come from this repository's workflow.
