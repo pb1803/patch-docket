@@ -46,3 +46,9 @@
 - Demo: a staged required argument change in service/auth.py is traced to service/api.py and tests/test_api.py, with a static possible missing-argument warning for strict at service/api.py:3.
 - Confirmed all tested features and graph serialization work without executing application source.
 - **Phase 2 Python engine complete**. Remaining future projects: real-world graph precision/recall evaluation, TypeScript support, API/frontend, incremental large-repo optimization, and manually reviewed impact labels.
+
+## 2026-12-17: Windows local regression
+- Windows PowerShell run confirmed the real staged-impact demo works; 40/41 initial local tests passed.
+- `test_invalid_repo_raises` exposed a platform-dependent legacy helper behavior: `scan_staged()` only checked `git diff --cached`'s exit code rather than validating the worktree explicitly.
+- Updated `scan_staged()` to reuse `gitio.root()` and `gitio.git()`, which reject invalid working directories before analyzing staged diffs.
+- Added nested-worktree regression coverage. GitHub CI confirms the Linux suite; the user should rerun the suite locally on Windows after pulling this fix.

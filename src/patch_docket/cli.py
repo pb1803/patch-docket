@@ -8,21 +8,23 @@ import sys
 from pathlib import Path
 
 from patch_docket.features import MODEL_FEATURE_COLUMNS, add_derived_features, parse_patch
-from patch_docket.gitio import GitReadError
+from patch_docket.gitio import GitReadError, git, root
 from patch_docket.impact import analyze, format_text
 
 
 def scan_staged(cwd: Path | None = None) -> dict:
-    """Backward-compatible shared ML feature extraction from the staged diff."""
-    result = subprocess.run(
-        ["git", "diff", "--cached", "--no-ext-diff", "--no-textconv",
-         "--no-color", "--find-renames", "--unified=0"],
-        cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-        check=False, timeout=45,
+    """Backward-compatible staged features with explicit Git worktree validation.
+
+    Git diff can sometimes exit successfully with an empty output outside a
+    repository (notably on Windows installations). Resolve the Git worktree
+    first so a bad path always raises, regardless of platform or Git version.
+    """
+    repository = root(cwd if cwd is not None else Path.cwd())
+    raw = git(
+        repository, "diff", "--cached", "--no-ext-diff", "--no-textconv",
+        "--no-color", "--find-renames", "--unified=0",
     )
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or "Unable to read staged Git changes")
-    return add_derived_features(parse_patch(result.stdout))
+    return add_derived_features(parse_patch(raw.decode("utf-8", "replace")))
 
 
 def predict(features: dict, model_path: Path) -> dict:
