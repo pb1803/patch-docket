@@ -14,7 +14,7 @@ MAX_RESULTS = 300
 # A triage indicator, never called a predicted failure probability.
 WEIGHTS = {
     "removed": 20,
-    "contract_changed": 17,
+    "contract_changed": 25,
     "implementation_changed": 6,
     "module_code_changed": 12,
     "imports_changed": 10,
@@ -87,6 +87,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         "impacts": [],
         "affected_symbols": [],
         "suggested_tests": [],
+        "possible_call_mismatches": [],
         "graph": {"nodes": [], "edges": [], "direction": "consumer_to_dependency"} if include_graph else None,
         "warnings": [],
         "limitations": [
@@ -100,7 +101,8 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         report["summary"] = {
             "staged_files": 0, "changed_symbols": 0, "affected_files": 0,
             "direct_dependents": 0, "transitive_dependents": 0,
-            "suggested_tests": 0, "structural_attention_score": 0,
+            "suggested_tests": 0, "possible_call_mismatches": 0,
+            "structural_attention_score": 0,
             "structural_attention": "none",
         }
         return report
@@ -166,6 +168,26 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
                              "description": f"Removed Python module {path_old}."})
             seeds[path_old + "::" + MODULE] = "module_path_changed"
 
+    # Only flag a mismatch when the staged version's call targets a changed
+    # contract, and the equivalent HEAD call was not already mismatched.
+    head_issues = {(e.source, e.target, e.line) for e in edges
+                   if e.snapshot == "head" and e.call_issue}
+    possible_mismatches = {}
+    for edge in edges:
+        key = (edge.source, edge.target, edge.line)
+        if (edge.snapshot == "index" and edge.call_issue and
+                seeds.get(edge.target) == "contract_changed" and
+                key not in head_issues):
+            possible_mismatches[key] = {
+                "caller": edge.source, "file": edge.source.split("::", 1)[0],
+                "target": edge.target, "line": edge.line, "issue": edge.call_issue,
+                "evidence": edge.as_dict(),
+                "interpretation": "Potential static argument mismatch, not verified runtime breakage.",
+            }
+    report["possible_call_mismatches"] = sorted(
+        possible_mismatches.values(),
+        key=lambda x: (x["file"], x["line"], x["target"])
+    )[:50]
     reached, limited = _traverse(seeds, edges, max_hops)
     affected = [item for item in reached if item["file"] not in changed_paths]
     # One file result, retaining the shortest and strongest evidence path.
@@ -222,7 +244,8 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
     # Explainable static attention indicator, deliberately independent of ML.
     attention = min(100, sum(WEIGHTS.get(f["kind"], 0) for f in findings)
                     + min(30, len(impacted) * 4)
-                    + min(15, len(report["suggested_tests"]) * 2))
+                    + min(15, len(report["suggested_tests"]) * 2)
+                    + min(40, len(report["possible_call_mismatches"]) * 25))
     level = "high" if attention >= 65 else "medium" if attention >= 30 else "low"
     report["summary"] = {
         "staged_files": len(changes),
@@ -232,6 +255,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         "direct_dependents": sum(x["hops"] == 1 for x in impacted),
         "transitive_dependents": sum(x["hops"] > 1 for x in impacted),
         "suggested_tests": len(report["suggested_tests"]),
+        "possible_call_mismatches": len(report["possible_call_mismatches"]),
         "structural_attention_score": attention,
         "structural_attention": level,
         "score_meaning": "rule_based_review_priority_not_failure_probability",
@@ -276,6 +300,12 @@ def format_text(report: dict) -> str:
                          f"{':' + str(edge['line']) if edge['line'] else ''})")
     if not report["impacts"]:
         lines.append("  - None statically resolved (not proof that no impacts exist).")
+    if report["possible_call_mismatches"]:
+        lines.extend(["", "POSSIBLE ARGUMENT MISMATCHES (not runtime verified)"])
+        lines.extend(
+            f"  - {x['caller']}:{x['line']} -> {x['target']}: {x['issue']}"
+            for x in report["possible_call_mismatches"]
+        )
     lines.extend(["", "SUGGESTED TESTS (not executed)"])
     lines.extend(f"  - {t['file']} ({t['reason']})" for t in report["suggested_tests"])
     if not report["suggested_tests"]:

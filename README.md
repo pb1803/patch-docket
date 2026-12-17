@@ -56,7 +56,7 @@ patch-docket scan --repo . --model /path/to/artifacts/risk_model.joblib
 
 The default format is JSON for tooling; use `--format text` for a readable report. `--output` always saves structured JSON. Analysis uses the **Git index** (staged files) and the last committed **HEAD** revision, not unstaged working-tree edits. It reads source as text, never imports project modules or executes project tests.
 
-The report identifies changes to Python functions, async functions, methods, classes, imports, and module-level AST. Alias-resolved Python calls form `static_call_reference` edges; imported modules form more conservative `potential_module_dependency` edges. Reverse traversal produces short evidence paths, candidate test files, JSON graph nodes/edges, and a separate deterministic review-priority indicator. **No identified dependency implies a confirmed breakage.**
+The report identifies changes to Python functions, async functions, methods, classes, imports, and module-level AST. Alias-resolved Python calls form `static_call_reference` edges; imported modules form more conservative `potential_module_dependency` edges. Reverse traversal produces short evidence paths, candidate test files, JSON graph nodes/edges, and a separate deterministic review-priority indicator. Statically resolvable calls are also checked for newly missing required parameters when a staged declaration's calling contract changes. Decorated functions or argument unpacking are conservatively excluded from mismatch claims. **No identified dependency implies a confirmed breakage.**
 
 Only run ML models created/trusted by you: joblib uses pickle deserialization. If no trained model is available, deterministic impact analysis still works. See [CHANGE_IMPACT.md](docs/CHANGE_IMPACT.md).
 

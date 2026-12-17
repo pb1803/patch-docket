@@ -241,3 +241,62 @@ def test_error_for_unmerged_index(tmp_path):
     assert cp.returncode != 0
     with pytest.raises(GitReadError, match="Unmerged index"):
         analyze(tmp_path)
+
+
+def test_staged_new_required_parameter_flags_impacted_call(sample):
+    put(sample, "pkg/core.py",
+        "def validate(token, strict):\n"
+        "    return bool(token) if strict else True\n")
+    git(sample, "add", "pkg/core.py")
+    report = analyze(sample)
+    mismatches = report["possible_call_mismatches"]
+    assert len(mismatches) == 1
+    issue = mismatches[0]
+    assert issue["caller"] == "pkg/service.py::authorize"
+    assert issue["target"] == "pkg/core.py::validate"
+    assert "strict" in issue["issue"]
+    assert report["summary"]["possible_call_mismatches"] == 1
+    assert report["summary"]["structural_attention_score"] >= 30
+
+
+def test_optional_parameter_does_not_claim_call_mismatch(sample):
+    edit_core(sample)  # strict=True is backward compatible for this call.
+    report = analyze(sample)
+    assert not report["possible_call_mismatches"]
+
+
+def test_starred_call_is_unknown_not_asserted_broken(sample):
+    put(sample, "pkg/service.py",
+        "from .core import validate as check\n"
+        "def authorize(*args):\n"
+        "    return check(*args)\n")
+    git(sample, "add", "pkg/service.py")
+    git(sample, "commit", "-m", "dynamic call")
+    put(sample, "pkg/core.py", "def validate(token, strict):\n    return bool(token)\n")
+    git(sample, "add", "pkg/core.py")
+    result = analyze(sample)
+    assert not result["possible_call_mismatches"]
+
+
+def test_bound_self_does_not_count_as_explicit_argument():
+    source = parse("pkg/example.py",
+        "class Worker:\n"
+        "    def run(self):\n"
+        "        return self.helper()\n"
+        "    def helper(self, value):\n"
+        "        return value\n")
+    edges = build_graph({source.path: source}, "index")
+    calls = [e for e in edges if e.target == "pkg/example.py::Worker.helper"]
+    assert len(calls) == 1
+    assert calls[0].call_issue == "Missing required argument(s): value"
+
+
+def test_keyword_argument_satisfies_required_parameter():
+    core = parse("pkg/core.py", "def validate(token, strict):\n return strict\n")
+    client = parse("pkg/service.py",
+        "from .core import validate\n"
+        "def f():\n return validate('abc', strict=True)\n")
+    edges = build_graph({core.path: core, client.path: client}, "index")
+    calls = [e for e in edges if e.target == "pkg/core.py::validate" and e.kind == "calls"]
+    assert len(calls) == 1
+    assert calls[0].call_issue is None

@@ -32,3 +32,10 @@
 - Added repository fixture integration tests for staging isolation, transitive calls, deletion/rename, syntax, no-op comments.
 - Explicitly separated review-priority heuristic from trained SZZ risk score.
 - CI result: see the Phase 2 GitHub Actions run for verification.
+
+## 2026-12-17: argument compatibility hardening
+- Added source-line provenance for imported-module edges; lexically shadowed import names are not resolved as certain calls.
+- Added conservative, static argument-mismatch checks (positional/keyword/required defaults, bound self, no unpacked/decorated claims).
+- Linked newly introduced mismatches to staged function-contract changes, with separate report fields and triage weighting.
+- Added downloadable self-contained demonstration of staged auth-function change and affected test (GitHub Actions demo run 50029752950).
+- Baseline graph CI passed 36 tests (run 50029753013); argument-mismatch CI result follows in Actions.

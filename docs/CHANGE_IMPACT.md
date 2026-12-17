@@ -14,8 +14,9 @@
 4. Build directed edges (**consumer → dependency**) for an AST-resolved function/method call, plus separate broader **module import** relationships. Local resolution supports import aliases, relative imports and src-layout packages.
 5. Start at changed symbols; also use prior snapshot edges to reach callers of removed or renamed definitions. Reverse breadth-first traverse up to the configured hop limit.
 6. Group impacted symbols into potentially affected *files*, carrying hop counts, source/target nodes, originating change, edge type, reference line and whether evidence came from HEAD or the Git index.
-7. Recommend tracked test paths reached by dependency edges; use filename similarity only as a lower-confidence fallback.
-8. Export a deterministic JSON report with nodes/edges, findings, attention score, warnings and limitations, or a text rendering.
+7. For changed function signatures, compare resolvable staged calls against required/optional positional and keyword parameters. Exclude runtime-unknown unpacking and decorated wrappers; report only mismatches not already present in HEAD, with call-site evidence.
+8. Recommend tracked test paths reached by dependency edges; use filename similarity only as a lower-confidence fallback.
+9. Export a deterministic JSON report with nodes/edges, findings, attention score, warnings and limitations, or a text rendering.
 
 ## Interpreting results
 - \`static_call_reference\`: syntactically resolved AST call expression. It is **not** proven runtime execution or breakage.

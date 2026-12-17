@@ -21,6 +21,14 @@ class Symbol:
     line: int
     contract: str
     body: str
+    positional: tuple[str, ...] = ()
+    required: tuple[str, ...] = ()
+    positional_only: tuple[str, ...] = ()
+    keyword_only: tuple[str, ...] = ()
+    keyword_required: tuple[str, ...] = ()
+    varargs: bool = False
+    kwargs: bool = False
+    decorated: bool = False
 
 
 @dataclass(frozen=True)
@@ -29,6 +37,9 @@ class Reference:
     expr: str
     line: int
     kind: str
+    provided_positional: int = 0
+    provided_keywords: tuple[str, ...] = ()
+    unpacked: bool = False
 
 
 @dataclass
@@ -53,11 +64,13 @@ class Edge:
     kind: str
     line: int
     snapshot: str
+    call_issue: str | None = None
 
     def as_dict(self) -> dict:
         return {
             "source": self.source, "target": self.target, "kind": self.kind,
-            "line": self.line, "snapshot": self.snapshot
+            "line": self.line, "snapshot": self.snapshot,
+            "call_issue": self.call_issue
         }
 
 
@@ -154,9 +167,27 @@ def parse(path: str, source: str) -> PythonFile:
                 body = [part for part in node.body if not isinstance(
                     part, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
                 )]
+            signature = {}
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                args = node.args
+                pos = [*args.posonlyargs, *args.args]
+                required = pos[:len(pos) - len(args.defaults)]
+                signature = {
+                    "positional": tuple(p.arg for p in pos),
+                    "required": tuple(p.arg for p in required),
+                    "positional_only": tuple(p.arg for p in args.posonlyargs),
+                    "keyword_only": tuple(p.arg for p in args.kwonlyargs),
+                    "keyword_required": tuple(
+                        p.arg for p, d in zip(args.kwonlyargs, args.kw_defaults)
+                        if d is None
+                    ),
+                    "varargs": args.vararg is not None,
+                    "kwargs": args.kwarg is not None,
+                    "decorated": bool(node.decorator_list),
+                }
             result.symbols[name] = Symbol(
                 name, kind, node.lineno, _contract(node),
-                dump(ast.Module(body=body, type_ignores=[]))
+                dump(ast.Module(body=body, type_ignores=[])), **signature
             )
             result.scopes.setdefault(name, {})
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -212,7 +243,13 @@ def parse(path: str, source: str) -> PythonFile:
         def visit_Call(self, node: ast.Call):
             expr = _chain(node.func)
             if expr:
-                result.references.append(Reference(self.owner, expr, node.lineno, "calls"))
+                result.references.append(Reference(
+                    self.owner, expr, node.lineno, "calls",
+                    provided_positional=len(node.args),
+                    provided_keywords=tuple(kw.arg for kw in node.keywords if kw.arg),
+                    unpacked=(any(isinstance(arg, ast.Starred) for arg in node.args)
+                              or any(kw.arg is None for kw in node.keywords)),
+                ))
             self.generic_visit(node)
 
     Visitor().visit(tree)
@@ -250,6 +287,45 @@ def compare(before: PythonFile | None, after: PythonFile | None) -> list[dict]:
         differences.append({"kind": "imports_changed", "symbol": MODULE,
                             "line": 1, "description": "Changed imported modules or imported names."})
     return differences
+
+
+def call_argument_issue(symbol: Symbol, ref: Reference, bound_method: bool = False) -> str | None:
+    """Conservative AST argument count/binding check, no runtime execution.
+
+    If a decorator or argument unpacking exists, Python may rewrite binding;
+    in that case we deliberately return no diagnostic.
+    """
+    if symbol.kind not in ("function", "async_function") or symbol.decorated or ref.unpacked:
+        return None
+    positional = list(symbol.positional)
+    required = list(symbol.required)
+    posonly = set(symbol.positional_only)
+    if bound_method and positional and positional[0] in ("self", "cls"):
+        bound_name = positional.pop(0)
+        if bound_name in required:
+            required.remove(bound_name)
+        posonly.discard(bound_name)
+    kw = list(ref.provided_keywords)
+    if len(set(kw)) != len(kw):
+        return "Same keyword supplied more than once"
+    if not symbol.varargs and ref.provided_positional > len(positional):
+        return f"Too many positional arguments: {ref.provided_positional}, maximum {len(positional)}"
+    occupied = set(positional[:ref.provided_positional])
+    duplicate = occupied.intersection(kw)
+    if duplicate:
+        return "Argument passed twice: " + ", ".join(sorted(duplicate))
+    allowed = set(positional) | set(symbol.keyword_only)
+    invalid = set(kw) - allowed
+    if invalid and not symbol.kwargs:
+        return "Unrecognized keyword argument(s): " + ", ".join(sorted(invalid))
+    invalid_posonly = set(kw).intersection(posonly)
+    if invalid_posonly and not symbol.kwargs:
+        return "Positional-only argument passed by name: " + ", ".join(sorted(invalid_posonly))
+    missing = [name for name in [*required, *symbol.keyword_required]
+               if name not in occupied and name not in kw]
+    if missing:
+        return "Missing required argument(s): " + ", ".join(missing)
+    return None
 
 
 def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
@@ -315,5 +391,13 @@ def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
                 elif expr in source.symbols:
                     target = path + "::" + expr
             if target and target != owner:
-                edges.add(Edge(owner, target, ref.kind, ref.line, snapshot))
+                issue = None
+                target_path, target_symbol = target.split("::", 1)
+                definition = modules.get(target_path)
+                if definition and target_symbol in definition.symbols:
+                    issue = call_argument_issue(
+                        definition.symbols[target_symbol], ref,
+                        bound_method=(first in ("self", "cls") and bool(dot)),
+                    )
+                edges.add(Edge(owner, target, ref.kind, ref.line, snapshot, issue))
     return sorted(edges, key=lambda e: (e.source, e.target, e.kind, e.line))
