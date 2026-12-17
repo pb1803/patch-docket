@@ -103,3 +103,14 @@ python -m patch_docket.collect_prs --per-repo 15
 ```
 
 GitHub Actions → **Collect impact candidates** automatically collects a small sample of merged PR links and changed-path metadata from Flask, pytest and FastAPI and stores the sample as an Actions artifact. See [docs/IMPACT_ANNOTATION.md](docs/IMPACT_ANNOTATION.md). This dataset does **not** participate in risk-model training.
+
+
+### Download a real generated example
+
+GitHub Actions → **Demonstrate staged change impact** creates a temporary Git repository, makes a staged incompatible signature change, and exports the resulting complete JSON dependency report. This demonstration does **not** run any changed application code or claim an observed defect. Run the same example locally:
+
+```bash
+python scripts/demo_impact.py --output artifacts/demo_impact.json
+```
+
+See the [demo workflow](.github/workflows/demo.yml) and [Python graph contract](docs/CHANGE_IMPACT.md).

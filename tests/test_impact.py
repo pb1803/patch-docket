@@ -191,3 +191,53 @@ def test_cli_text_report(sample, capsys):
 def test_invalid_hops(sample):
     with pytest.raises(ValueError, match="max_hops"):
         analyze(sample, max_hops=0)
+
+
+def test_import_edge_has_source_line():
+    core = parse("pkg/core.py", "def validate(x):\n return x\n")
+    consumer = parse("pkg/service.py", "from .core import validate\n\n\ndef work():\n return validate(5)\n")
+    edges = build_graph({core.path: core, consumer.path: consumer}, "index")
+    assert any(e.source == "pkg/service.py::<module>" and
+               e.target == "pkg/core.py::<module>" and
+               e.kind == "module_import" and e.line == 1 for e in edges)
+
+
+def test_shadowed_import_does_not_claim_static_call_reference():
+    core = parse("pkg/core.py", "def validate(token):\n return token\n")
+    client = parse("pkg/client.py",
+                   "from .core import validate as check\n"
+                   "def work(check):\n    return check('x')\n")
+    edges = build_graph({core.path: core, client.path: client}, "index")
+    assert not any(e.target == "pkg/core.py::validate" and e.kind == "calls"
+                   for e in edges)
+
+
+def test_unborn_repository_supports_staged_additions(tmp_path):
+    git(tmp_path, "init")
+    put(tmp_path, "app.py", "def serve():\n    return 1\n")
+    git(tmp_path, "add", "app.py")
+    result = analyze(tmp_path)
+    assert result["summary"]["staged_files"] == 1
+    assert any(f["kind"] == "added" for f in result["findings"])
+
+
+def test_error_for_unmerged_index(tmp_path):
+    # A merge-index conflict should fail explicitly instead of silently
+    # dropping stage-1/2/3 entries from graph construction.
+    from patch_docket.gitio import GitReadError
+    git(tmp_path, "init")
+    git(tmp_path, "config", "user.email", "tests@example.invalid")
+    git(tmp_path, "config", "user.name", "Test")
+    put(tmp_path, "conflict.py", "x=1\n")
+    git(tmp_path, "add", "conflict.py")
+    git(tmp_path, "commit", "-m", "base")
+    git(tmp_path, "checkout", "-b", "feature")
+    put(tmp_path, "conflict.py", "x=2\n")
+    git(tmp_path, "commit", "-am", "feature")
+    git(tmp_path, "checkout", "master")
+    put(tmp_path, "conflict.py", "x=3\n")
+    git(tmp_path, "commit", "-am", "other")
+    cp = subprocess.run(["git", "merge", "feature"], cwd=tmp_path, capture_output=True)
+    assert cp.returncode != 0
+    with pytest.raises(GitReadError, match="Unmerged index"):
+        analyze(tmp_path)

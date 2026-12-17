@@ -40,6 +40,8 @@ class PythonFile:
     scopes: dict[str, dict[str, str]] = field(default_factory=dict)
     references: list[Reference] = field(default_factory=list)
     imports: set[str] = field(default_factory=set)
+    import_sites: list[tuple[str, int]] = field(default_factory=list)
+    bound_names: dict[str, set[str]] = field(default_factory=dict)
     root_structure: str = ""
     error: str | None = None
 
@@ -157,6 +159,13 @@ def parse(path: str, source: str) -> PythonFile:
                 dump(ast.Module(body=body, type_ignores=[]))
             )
             result.scopes.setdefault(name, {})
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                positional = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
+                if node.args.vararg:
+                    positional.append(node.args.vararg)
+                if node.args.kwarg:
+                    positional.append(node.args.kwarg)
+                result.bound_names.setdefault(name, set()).update(arg.arg for arg in positional)
             self.context.append(node.name)
             for statement in node.body:
                 self.visit(statement)
@@ -174,6 +183,7 @@ def parse(path: str, source: str) -> PythonFile:
         def visit_Import(self, node: ast.Import):
             for item in node.names:
                 result.imports.add(item.name)
+                result.import_sites.append((item.name, node.lineno))
                 bound = item.asname or item.name.split(".")[0]
                 target = item.name if item.asname else item.name.split(".")[0]
                 result.scopes.setdefault(self.owner, {})[bound] = target
@@ -182,13 +192,22 @@ def parse(path: str, source: str) -> PythonFile:
             base = _relative(result.module, result.is_package, node)
             if base:
                 result.imports.add(base)
+                result.import_sites.append((base, node.lineno))
             for item in node.names:
                 if item.name == "*":
                     # Cannot reliably bind wildcard imports.
                     continue
                 target = ".".join(filter(None, (base, item.name)))
                 result.imports.add(target)
+                result.import_sites.append((target, node.lineno))
                 result.scopes.setdefault(self.owner, {})[item.asname or item.name] = target
+
+        def visit_Name(self, node: ast.Name):
+            if isinstance(node.ctx, (ast.Store, ast.Del)):
+                # An assignment or deletion makes import alias resolution
+                # uncertain; avoid presenting a lexical shadow as a proven
+                # reference to the imported declaration.
+                result.bound_names.setdefault(self.owner, set()).add(node.id)
 
         def visit_Call(self, node: ast.Call):
             expr = _chain(node.func)
@@ -258,13 +277,13 @@ def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
         if source.error:
             continue
         module_node = path + "::" + MODULE
-        for imported in source.imports:
+        for imported, import_line in source.import_sites:
             target = resolve(imported)
             if target and target != module_node:
                 target_file = target.split("::")[0]
                 # Import relationship does not confirm a call or downstream failure.
                 edges.add(Edge(module_node, target_file + "::" + MODULE,
-                               "module_import", 0, snapshot))
+                               "module_import", import_line, snapshot))
         for ref in source.references:
             owner = path + "::" + ref.owner
             expr = ref.expr
@@ -277,7 +296,10 @@ def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
             for n in range(1, len(fragments) + 1):
                 aliases.update(source.scopes.get(".".join(fragments[:n]), {}))
             target = None
-            if first in aliases:
+            shadowed = any(first in source.bound_names.get(
+                ".".join(fragments[:n]), set()
+            ) for n in range(1, len(fragments) + 1))
+            if first in aliases and not shadowed:
                 target = resolve(aliases[first] + (("." + suffix) if dot else ""))
             elif first in ("self", "cls") and dot and "." in ref.owner:
                 parent_class = ref.owner.rpartition(".")[0]
