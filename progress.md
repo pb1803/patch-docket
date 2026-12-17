@@ -52,3 +52,10 @@
 - `test_invalid_repo_raises` exposed a platform-dependent legacy helper behavior: `scan_staged()` only checked `git diff --cached`'s exit code rather than validating the worktree explicitly.
 - Updated `scan_staged()` to reuse `gitio.root()` and `gitio.git()`, which reject invalid working directories before analyzing staged diffs.
 - Added nested-worktree regression coverage. GitHub CI confirms the Linux suite; the user should rerun the suite locally on Windows after pulling this fix.
+
+## 2026-12-17: second Windows regression investigation
+- User confirmed the prior commit c35fbcc still failed on Windows: 41 passed, 1 failed, `test_invalid_repo_raises`.
+- Root detection needed more than checking a successful `git rev-parse --show-toplevel` result: Git environment overrides can report a repository from a completely different directory.
+- Hardened root resolution: existing directory, nonempty response, requested path must be inside detected root, root must include Git metadata, and Git must report an actual working tree.
+- Made the invalid-repository test independent of parent Git discovery using a Git search ceiling, and added regression fixtures for unrelated `GIT_DIR` / `GIT_WORK_TREE` overrides, malformed responses, missing metadata, nested valid folders, and nonexistent paths.
+- Automated CI verifies this change on Linux; user must confirm the Windows fix after pulling.

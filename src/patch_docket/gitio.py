@@ -29,9 +29,35 @@ def git(repo: Path, *args: str, allow_failure: bool = False) -> bytes:
 
 
 def root(path: str | Path) -> Path:
+    """Resolve an actual Git worktree containing *path*, not an unrelated one.
+
+    Git can report a different worktree when GIT_DIR/GIT_WORK_TREE are set in
+    the parent process. Merely running 'git rev-parse --show-toplevel' is
+    therefore insufficient to validate the requested directory.
+    """
     folder = Path(path).expanduser().resolve()
-    output = git(folder, "rev-parse", "--show-toplevel").decode("utf-8", "surrogateescape").strip()
-    return Path(output).resolve()
+    if not folder.is_dir():
+        raise GitReadError(f"Not an existing directory: {folder}")
+    output = git(folder, "rev-parse", "--show-toplevel").decode(
+        "utf-8", "surrogateescape"
+    ).strip()
+    if not output:
+        raise GitReadError(f"Git did not return a worktree root for: {folder}")
+    worktree = Path(output).resolve()
+    if folder != worktree and worktree not in folder.parents:
+        raise GitReadError(
+            f"Requested path {folder} is outside the detected Git worktree {worktree}. "
+            "Check GIT_DIR and GIT_WORK_TREE environment variables."
+        )
+    if not (worktree / ".git").exists():
+        raise GitReadError(
+            f"Detected worktree {worktree} has no .git directory or gitdir file. "
+            "Check the Git environment variables and repository path."
+        )
+    is_worktree = git(folder, "rev-parse", "--is-inside-work-tree").strip()
+    if is_worktree != b"true":
+        raise GitReadError(f"Not inside a Git worktree: {folder}")
+    return worktree
 
 
 def _decode(raw: bytes) -> str:

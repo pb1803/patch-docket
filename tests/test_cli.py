@@ -23,8 +23,13 @@ def test_scans_git_index_not_worktree(tmp_path):
     assert features["ld"] == 1
 
 
-def test_invalid_repo_raises(tmp_path):
+def test_invalid_repo_raises(tmp_path, monkeypatch):
     import pytest
+    # Force an isolated invalid path, even when the developer's temp directory
+    # lives beneath some unrelated Git repository.
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
     with pytest.raises(RuntimeError):
         scan_staged(tmp_path)
 
