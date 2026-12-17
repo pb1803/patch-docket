@@ -86,3 +86,13 @@ Next milestones:
 - No private code leaves the machine during a local staged scan. Downloading public training data requires internet access.
 
 Read [plan.md](plan.md), [progress.md](progress.md), [docs/DATASET.md](docs/DATASET.md), and [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
+
+## Separate future impact-training collection
+
+Merged PR metadata is gathered as *unlabeled* review candidates, with no false ground-truth labels:
+
+```bash
+python -m patch_docket.collect_prs --per-repo 15
+```
+
+GitHub Actions → **Collect impact candidates** automatically collects a small sample of merged PR links and changed-path metadata from Flask, pytest and FastAPI and stores the sample as an Actions artifact. See [docs/IMPACT_ANNOTATION.md](docs/IMPACT_ANNOTATION.md). This dataset does **not** participate in risk-model training.

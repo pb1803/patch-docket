@@ -28,8 +28,10 @@ def download_dataset(destination: Path, url: str = SOURCE_URL) -> dict:
     temp = destination.with_suffix(destination.suffix + ".partial")
     digest = hashlib.sha256()
     size = 0
+    # Never append to an interrupted earlier download: it would corrupt SHA256.
+    temp.unlink(missing_ok=True)
     try:
-        with requests.get(url, stream=True, timeout=(15, 120), allow_redirects=True) as response:
+        with requests.get(url, stream=True, timeout=(15, 120), allow_redirects=True) as response, temp.open("wb") as output:
             response.raise_for_status()
             for chunk in response.iter_content(chunk_size=1024 * 1024):
                 if not chunk:
@@ -38,8 +40,7 @@ def download_dataset(destination: Path, url: str = SOURCE_URL) -> dict:
                 if size > MAX_BYTES:
                     raise ValueError("Download exceeds safety size limit")
                 digest.update(chunk)
-                with temp.open("ab") as output:
-                    output.write(chunk)
+                output.write(chunk)
         if size < 1024:
             raise ValueError("Download is suspiciously small; no dataset saved")
         temp.replace(destination)

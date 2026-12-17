@@ -9,3 +9,11 @@
 - Added CLI scan and automated tests.
 - Added dataset audit, CI and training workflow.
 - **Not yet claimed:** successful full-data training, verified impact graph, calibrated probabilities, or production-level accuracy. See GitHub Actions logs/artifacts for actual execution status.
+
+## 2026-12-17: completed first verified experiment
+- GitHub Actions successfully downloaded and validated 360,463 labeled rows / 48 repositories (42,123 heuristic positives).
+- Trained histogram gradient boosting with repo-disjoint splits: 231,316 train / 88,501 val / 40,646 test.
+- Held-out test: ROC-AUC 0.8069, AP 0.4071, F1 0.4359 at validation threshold 0.275; positive prevalence 0.1304.
+- All 14 initial CI tests passed.
+- Model, metrics, dataset audit, dependency versions and source manifest saved to the first GitHub Actions training artifact, run 50027655594.
+- Added metadata-only PR case collection (unlabeled, reviewed evidence required before any graph supervision).
