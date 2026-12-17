@@ -59,3 +59,10 @@
 - Hardened root resolution: existing directory, nonempty response, requested path must be inside detected root, root must include Git metadata, and Git must report an actual working tree.
 - Made the invalid-repository test independent of parent Git discovery using a Git search ceiling, and added regression fixtures for unrelated `GIT_DIR` / `GIT_WORK_TREE` overrides, malformed responses, missing metadata, nested valid folders, and nonexistent paths.
 - Automated CI verifies this change on Linux; user must confirm the Windows fix after pulling.
+
+## 2026-12-17: Windows developer-environment test isolation
+- User's latest local run: 46 passed, 1 failed, only `test_invalid_repo_raises`, while Windows GitHub CI passed.
+- Root cause at the test boundary: `tmp_path` was assumed to be outside any Git repository; this is not universally guaranteed. The test did not validate that precondition.
+- Replaced the invalid-repository case with deterministic fake-Git rejection that checks the error propagates as `GitReadError` (a `RuntimeError` subtype).
+- Added controlled positive test proving a nested directory under an enclosing real worktree is valid and must not raise. Existing integration tests still verify actual Git behavior and staged index reading.
+- Windows + Linux GitHub Actions matrix remains enabled; local user verification is still important.
