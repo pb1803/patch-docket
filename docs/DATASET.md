@@ -39,3 +39,13 @@ SZZ uses blame from later fixes to identify candidate introducing commits. It is
 
 ## Data minimization
 Raw data under `data/raw/` and models under `artifacts/` are ignored by Git. The staged local scan does not call any external service. The training workflow downloads only public licensed tabular data.
+
+
+## Separate collection: merged PR review queue (unlabeled)
+
+- Collected 2026-12-17 with the metadata-only collector.
+- 45 cases total (15 each from pallets/flask, pytest-dev/pytest and fastapi/fastapi).
+- Provenance: https://github.com/pb1803/patch-docket/actions/runs/50028035048
+- Archive: https://github.com/pb1803/patch-docket/actions/runs/50028035048/artifacts/17101949628
+- Explicitly **unlabeled**; no ML training or accuracy claims made from this queue.
+- A merged PR, review status, and changed-file paths do not imply actual downstream impact. See [IMPACT_ANNOTATION.md](IMPACT_ANNOTATION.md).

@@ -17,3 +17,8 @@
 - All 14 initial CI tests passed.
 - Model, metrics, dataset audit, dependency versions and source manifest saved to the first GitHub Actions training artifact, run 50027655594.
 - Added metadata-only PR case collection (unlabeled, reviewed evidence required before any graph supervision).
+
+## 2026-12-17: verified follow-up
+- A second training workflow succeeded after the downloader safety fix (run 50028034910; artifact 17102784677).
+- Updated automated suite passed **17 tests** (run 50028035055).
+- The PR candidate collector completed successfully: **45 unlabeled merged PR case candidates**, 15 each from Flask, pytest and FastAPI (run 50028035048; artifact 17101949628). No impact labels fabricated.
