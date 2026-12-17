@@ -22,3 +22,13 @@
 - A second training workflow succeeded after the downloader safety fix (run 50028034910; artifact 17102784677).
 - Updated automated suite passed **17 tests** (run 50028035055).
 - The PR candidate collector completed successfully: **45 unlabeled merged PR case candidates**, 15 each from Flask, pytest and FastAPI (run 50028035048; artifact 17101949628). No impact labels fabricated.
+
+## 2026-12-17: Phase 2 Python structural-impact engine
+- Implemented index-vs-HEAD snapshot scanning with Git object IDs, rename and deletion handling.
+- Implemented AST symbol signatures and bodies, imports and module-level semantic comparison.
+- Implemented alias-aware calls (relative imports, src-layout modules, local method calls).
+- Implemented graph edges with source/target/line/snapshot provenance; reverse bounded BFS.
+- Implemented potentially affected files/symbols, test recommendations, text and JSON output.
+- Added repository fixture integration tests for staging isolation, transitive calls, deletion/rename, syntax, no-op comments.
+- Explicitly separated review-priority heuristic from trained SZZ risk score.
+- CI result: see the Phase 2 GitHub Actions run for verification.

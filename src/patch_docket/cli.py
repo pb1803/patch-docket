@@ -1,17 +1,19 @@
-"""Minimal local staged-change scan; graph impact analysis comes next."""
-
+"""Patch Docket local CLI: AST impact evidence plus optional experimental ML score."""
 from __future__ import annotations
 
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from patch_docket.features import MODEL_FEATURE_COLUMNS, add_derived_features, parse_patch
+from patch_docket.gitio import GitReadError
+from patch_docket.impact import analyze, format_text
 
 
 def scan_staged(cwd: Path | None = None) -> dict:
-    """Use the staged index; never read uncommitted unstaged edits as staged."""
+    """Backward-compatible shared ML feature extraction from the staged diff."""
     result = subprocess.run(
         ["git", "diff", "--cached", "--no-ext-diff", "--no-textconv",
          "--no-color", "--find-renames", "--unified=0"],
@@ -28,7 +30,7 @@ def predict(features: dict, model_path: Path) -> dict:
 
     if not model_path.is_file():
         raise FileNotFoundError(f"No model at {model_path}. Train or download a model artifact first.")
-    # Only load artifacts built by this repository: joblib/pickle is executable.
+    # Only deserialize a trusted model: joblib/pickle is executable.
     bundle = joblib.load(model_path)
     expected = list(MODEL_FEATURE_COLUMNS)
     if bundle.get("features") != expected:
@@ -41,28 +43,38 @@ def predict(features: dict, model_path: Path) -> dict:
         "experimental_risk_score": round(rank, 4),
         "threshold_from_validation": float(bundle["threshold"]),
         "classification": "elevated" if rank >= bundle["threshold"] else "not_elevated",
-        "warning": "SZZ weak-label score; not a calibrated probability of failure or a proof of impact.",
+        "warning": "SZZ weak-label score; not a calibrated failure probability or proof of impact.",
     }
 
 
-def main(argv=None) -> None:
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="patch-docket")
-    commands = parser.add_subparsers(dest="command", required=True)
-    scan = commands.add_parser("scan", help="Analyze staged Git changes")
+    parser.add_argument("--version", action="version", version="0.2.0")
+    subs = parser.add_subparsers(dest="command", required=True)
+    scan = subs.add_parser("scan", help="Inspect staged Git changes and reverse dependencies")
     scan.add_argument("--repo", type=Path, default=Path.cwd())
-    scan.add_argument("--model", type=Path, default=None)
+    scan.add_argument("--model", type=Path, default=None, help="Trusted trained artifact; optional")
+    scan.add_argument("--format", choices=("json", "text"), default="json")
+    scan.add_argument("--output", "-o", type=Path, help="Write JSON report to a file")
+    scan.add_argument("--max-hops", type=int, default=5, help="1..12; default 5")
+    scan.add_argument("--no-graph", action="store_true", help="Omit full graph from JSON")
     args = parser.parse_args(argv)
-    if args.command == "scan":
-        features = scan_staged(args.repo)
-        result = {"status": "ok", "stage": "staged_git_diff", "features": features}
-        if features["nfiles"] == 0:
-            result["message"] = "No staged changes. Run git add first."
-        if args.model and features["nfiles"]:
-            result["prediction"] = predict(features, args.model)
-        elif not args.model:
-            result["message"] = "Diff features extracted. Supply --model to score defect risk."
-        print(json.dumps(result, indent=2))
+
+    try:
+        report = analyze(args.repo, max_hops=args.max_hops, include_graph=not args.no_graph)
+        if args.model and report["staged_files"]:
+            report["prediction"] = predict(report["features"], args.model)
+        output = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output + "\n", encoding="utf-8")
+            print(f"Saved report: {args.output}", file=sys.stderr)
+        print(format_text(report) if args.format == "text" else output)
+        return 0
+    except (GitReadError, ValueError, OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        print(f"patch-docket: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

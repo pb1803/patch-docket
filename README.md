@@ -1,8 +1,8 @@
 # Patch Docket
 
-**Evidence-driven code-change impact analysis.** This repository is Project 2 of the resume portfolio: a developer tool that will combine deterministic dependency graphs with an *experimental* machine-learned defect-risk ranking.
+**Evidence-driven code-change impact analysis.** Project 2 of the resume portfolio: a Python AST dependency/impact graph with a separately trained *experimental* defect-risk model.
 
-> **Current scope:** The data pipeline, training/evaluation code, staged-diff feature extraction, and an opt-in local scoring CLI are implemented. Graph-based impact explanation and a dashboard are future milestones. The ML score is **not** a proven prediction of failures in an individual project.
+> **Implemented:** Python AST symbol and module dependency graphs, staged-index vs HEAD semantic comparison, reverse-impact traversal, evidence trails, suggested tests, machine-readable reports, and an optional trained risk baseline. A dashboard and TypeScript analyzer remain future work. No risk indicator is a proven failure probability.
 
 ## What is different from Preflight?
 
@@ -42,17 +42,23 @@ Outputs: `artifacts/risk_model.joblib` and `artifacts/metrics.json`. The report 
 
 **Automated training:** See GitHub **Actions → Train risk baseline**. A successful run uploads model, provenance, audit and metrics as an Actions artifact. A model binary is intentionally not committed: GitHub source control remains small, and artifacts are tied to a particular training run. If Actions are disabled, the commands above work locally.
 
-### Scan staged changes
+### Scan staged changes and trace affected callers
 
 From any Git repository:
 
 ```bash
 git add .
-patch-docket scan --repo .
+patch-docket scan --repo . --format text
+patch-docket scan --repo . --format json --output impact.json
+patch-docket scan --repo . --max-hops 4 --no-graph
 patch-docket scan --repo . --model /path/to/artifacts/risk_model.joblib
 ```
 
-Only run models created/trusted by you: joblib uses pickle deserialization. If no trained model is available, the CLI still shows its deterministic feature report.
+The default format is JSON for tooling; use `--format text` for a readable report. `--output` always saves structured JSON. Analysis uses the **Git index** (staged files) and the last committed **HEAD** revision, not unstaged working-tree edits. It reads source as text, never imports project modules or executes project tests.
+
+The report identifies changes to Python functions, async functions, methods, classes, imports, and module-level AST. Alias-resolved Python calls form `static_call_reference` edges; imported modules form more conservative `potential_module_dependency` edges. Reverse traversal produces short evidence paths, candidate test files, JSON graph nodes/edges, and a separate deterministic review-priority indicator. **No identified dependency implies a confirmed breakage.**
+
+Only run ML models created/trusted by you: joblib uses pickle deserialization. If no trained model is available, deterministic impact analysis still works. See [CHANGE_IMPACT.md](docs/CHANGE_IMPACT.md).
 
 ## Architecture
 
@@ -66,14 +72,15 @@ Source dataset (SZZ-labeled commits)
   -> held-out repo evaluation
   -> risk_model.joblib + metrics.json
 
-Developer's local Git index (staged diff)
-  -> safe git diff parser
-  -> exact inference feature vector
-  -> optional model ranking + uncertainty warning
+Developer's local Git index (staged diff) + last committed HEAD
+  -> safe Git blob reader (no worktree evaluation)
+  -> Python AST symbol/contract/module comparison
+  -> alias-resolved call edges + module import edges
+  -> reverse BFS, evidence chain, affected files and suggested tests
+  -> JSON/text graph report and heuristic review-priority
+  -> optional ML feature vector and SZZ-risk score (separate output)
 
-Next milestones:
-  AST import/call graph -> reverse-impact traversal -> explainable evidence
-  test recommendations -> UI visualization -> package/publish
+Next: Python accuracy benchmark and graph-incremental perf, then TypeScript support and UI.
 ```
 
 ## Data licensing & scientific caveats

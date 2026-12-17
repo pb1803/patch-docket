@@ -1,3 +1,3 @@
-"""Patch Docket: staged-change analysis and experimental defect-risk prediction."""
+"""Patch Docket: evidence-driven static change impact and experimental risk ranking."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

@@ -12,13 +12,15 @@ Build a developer-grade, evidence-based change-impact analyzer with an optional 
 - Repo-disjoint train/validation/test, validation-only selection and threshold, held-out test evaluation.
 - CI unit tests and an Actions training workflow.
 
-## Phase 2 — structural impact analysis
-1. Parse Python using the standard-library AST; retain symbol source locations and import aliases.
-2. Build file import and symbol-call dependency graphs.
-3. Traverse **reverse** dependencies from changed functions, preserving edge provenance.
-4. Classify edges as confirmed syntax references vs conservative / unresolved dynamic cases.
-5. Produce top affected files and associated test paths; build integration fixtures.
-6. Extend to TypeScript via tree-sitter or TypeScript compiler API only after Python precision is measured.
+## Phase 2 — structural impact analysis (Python core IMPLEMENTED)
+1. [x] Parse Python from Git index and HEAD using standard-library AST with symbol source lines.
+2. [x] Build file import and alias-resolved symbol-call graphs, including local method and relative imports.
+3. [x] Traverse reverse dependencies with source/target and line provenance, before/after snapshots and hop limits.
+4. [x] Separate static call evidence from conservative module dependencies; do not claim runtime breakage.
+5. [x] Produce affected files/symbols, relevant test paths, deterministic JSON/text, integration fixtures.
+6. [x] Handle deletions, renames, invalid Python, unstaged edits and whitespace changes.
+7. [ ] Add external Python graph gold-standard precision/recall evaluation, framework-specific resolution and performance measurements.
+8. [ ] Extend to TypeScript after measured Python quality.
 
 ## Phase 3 — rigorous experimental research
 1. Validate our extracted seven features against upstream dataset extraction code on sampled commits.
@@ -29,10 +31,11 @@ Build a developer-grade, evidence-based change-impact analyzer with an optional 
 6. Optional multitask model for ranking touched dependencies **only after collecting labels**.
 
 ## Phase 4 — product integration
-- FastAPI local-first service for graph and scoring reports.
-- TypeScript/React light-theme graph explorer and change explanation.
-- CLI JSON output and GitHub PR checks (no blind comments/actions).
-- Release installable package and documented evaluation/demo.
+- [x] Versioned local CLI JSON graph output, text explanation, optional on-disk report.
+- [ ] FastAPI local-first service for graph and scoring reports.
+- [ ] TypeScript/React light-theme graph explorer.
+- [ ] GitHub PR checks (no blind comments/actions).
+- [ ] Release and measured evaluation/demo.
 
 ## Boundaries
 Never claim SZZ = confirmed runtime failure. Never train on the held-out test. Do not use downstream CI outcomes, author SZZ history, or future fix labels as prediction-time features. Do not copy Preflight labels into this model. Track dataset hashes and library versions. Do not push a binary model or massive raw data to Git.

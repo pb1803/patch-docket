@@ -1,0 +1,193 @@
+"""Cross-module, actual-git integration tests for the staged dependency engine."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from patch_docket.cli import main
+from patch_docket.impact import analyze
+from patch_docket.python_graph import build_graph, compare, parse
+
+
+def git(repo: Path, *args: str):
+    return subprocess.run(["git", *args], cwd=repo, check=True,
+                          capture_output=True, text=True).stdout
+
+
+def put(repo, name, contents):
+    target = repo / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(contents, encoding="utf-8")
+
+
+@pytest.fixture
+def sample(tmp_path):
+    git(tmp_path, "init")
+    git(tmp_path, "config", "user.email", "tests@example.invalid")
+    git(tmp_path, "config", "user.name", "Test")
+    put(tmp_path, "pkg/__init__.py", "")
+    put(tmp_path, "pkg/core.py", "def validate(token):\n    return bool(token)\n")
+    put(tmp_path, "pkg/service.py",
+        "from .core import validate as check\n"
+        "def authorize():\n    return check('abc')\n")
+    put(tmp_path, "pkg/routes.py",
+        "from .service import authorize\n"
+        "def handle():\n    return authorize()\n")
+    put(tmp_path, "tests/test_routes.py",
+        "from pkg.routes import handle\n"
+        "def test_handle():\n    assert handle()\n")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "commit", "-m", "baseline")
+    return tmp_path
+
+
+def edit_core(repo):
+    put(repo, "pkg/core.py",
+        "def validate(token, strict=True):\n    return bool(token) if strict else True\n")
+    git(repo, "add", "pkg/core.py")
+
+
+def test_staged_change_reaches_transitive_callers_and_tests(sample):
+    edit_core(sample)
+    report = analyze(sample)
+    assert report["summary"]["staged_files"] == 1
+    assert any(x["kind"] == "contract_changed" and x["symbol"] == "validate"
+               for x in report["findings"])
+    paths = {x["file"]: x for x in report["impacts"]}
+    assert paths["pkg/service.py"]["hops"] == 1
+    assert paths["pkg/routes.py"]["hops"] == 2
+    assert paths["tests/test_routes.py"]["hops"] == 3
+    assert all(x["relationship"] == "static_call_reference" for x in paths.values())
+    assert report["suggested_tests"][0]["file"] == "tests/test_routes.py"
+    assert report["suggested_tests"][0]["reason"] == "dependency_trace"
+    assert any(edge["source"] == "pkg/service.py::authorize" and
+               edge["target"] == "pkg/core.py::validate" and edge["line"] == 3
+               for edge in report["graph"]["edges"])
+
+
+def test_unstaged_edits_do_not_change_staged_analysis(sample):
+    edit_core(sample)
+    expected = analyze(sample)
+    put(sample, "pkg/core.py", "def validate():\n    raise RuntimeError('unstaged')\n")
+    actual = analyze(sample)
+    assert actual["findings"] == expected["findings"]
+    assert actual["impacts"] == expected["impacts"]
+
+
+def test_comment_only_change_has_no_symbol_impact(sample):
+    with (sample / "pkg/core.py").open("a") as f:
+        f.write("\n# this does not affect the AST\n")
+    git(sample, "add", "pkg/core.py")
+    result = analyze(sample)
+    assert result["summary"]["staged_files"] == 1
+    assert not result["findings"]
+    assert not result["impacts"]
+    assert result["summary"]["structural_attention_score"] == 0
+
+
+def test_removed_function_has_old_snapshot_evidence(sample):
+    put(sample, "pkg/core.py", "def other():\n    return True\n")
+    git(sample, "add", "pkg/core.py")
+    result = analyze(sample)
+    assert any(x["kind"] == "removed" and x["symbol"] == "validate"
+               for x in result["findings"])
+    impacted = {x["file"]: x for x in result["impacts"]}
+    assert "pkg/service.py" in impacted
+    assert any(edge["snapshot"] == "head" for edge in impacted["pkg/service.py"]["evidence"])
+
+
+def test_deleted_module_reaches_importers(sample):
+    git(sample, "rm", "pkg/core.py")
+    result = analyze(sample)
+    assert any(f["kind"] == "module_removed" for f in result["findings"])
+    assert "pkg/service.py" in {x["file"] for x in result["impacts"]}
+
+
+def test_renamed_module_uses_old_importers(sample):
+    git(sample, "mv", "pkg/core.py", "pkg/validation.py")
+    result = analyze(sample)
+    assert any(f["kind"] == "module_path_changed" for f in result["findings"])
+    assert "pkg/service.py" in {x["file"] for x in result["impacts"]}
+
+
+def test_changed_module_constant_falls_back_to_import_edges(sample):
+    put(sample, "pkg/core.py", "CONFIG = 1\n" + (sample / "pkg/core.py").read_text())
+    git(sample, "add", "pkg/core.py")
+    result = analyze(sample)
+    assert any(f["kind"] == "module_code_changed" for f in result["findings"])
+    affected = {x["file"]: x for x in result["impacts"]}
+    assert "pkg/service.py" in affected
+    assert affected["pkg/service.py"]["relationship"] == "potential_module_dependency"
+
+
+def test_syntax_error_reported_without_executing_it(sample):
+    put(sample, "pkg/core.py", "def validate(:\n pass\n")
+    git(sample, "add", "pkg/core.py")
+    report = analyze(sample)
+    assert any(f["kind"] == "syntax_error" for f in report["findings"])
+    assert any("incomplete" in msg for msg in report["warnings"])
+
+
+def test_dynamic_import_not_falsely_resolved():
+    core = parse("core.py", "def execute():\n    return True\n")
+    dynamic = parse("client.py",
+                    "from importlib import import_module\n"
+                    "def work():\n    return import_module('core').execute()\n")
+    edges = build_graph({"core.py": core, "client.py": dynamic}, "index")
+    assert not any(e.target == "core.py::execute" for e in edges)
+
+
+def test_import_alias_and_local_method_references():
+    a = parse("src/pkg/core.py", "def validate():\n return 1\n")
+    b = parse("src/pkg/service.py",
+              "import pkg.core as security\n"
+              "class Client:\n"
+              "    def run(self):\n"
+              "        return security.validate() + self.helper()\n"
+              "    def helper(self):\n"
+              "        return 1\n")
+    edges = build_graph({a.path: a, b.path: b}, "index")
+    endpoints = {(e.source, e.target) for e in edges}
+    assert ("src/pkg/service.py::Client.run", "src/pkg/core.py::validate") in endpoints
+    assert ("src/pkg/service.py::Client.run", "src/pkg/service.py::Client.helper") in endpoints
+
+
+def test_white_space_changes_are_noops():
+    before = parse("pkg/core.py", "def f(x):\n    return x+1\n")
+    after = parse("pkg/core.py", "def f( x ):\n  return x + 1 # comment\n")
+    assert compare(before, after) == []
+
+
+def test_no_staged_changes(sample):
+    report = analyze(sample)
+    assert report["summary"]["staged_files"] == 0
+    assert not report["graph"]["edges"]
+
+
+def test_cli_json_report_and_no_graph(sample, capsys, tmp_path):
+    edit_core(sample)
+    target = tmp_path / "out.json"
+    status = main(["scan", "--repo", str(sample), "--no-graph", "--output",
+                   str(target), "--max-hops", "3"])
+    assert status == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["graph"] is None
+    assert result["summary"]["affected_files"] == 3
+    assert json.loads(target.read_text())["schema_version"] == "0.2.0"
+
+
+def test_cli_text_report(sample, capsys):
+    edit_core(sample)
+    assert main(["scan", "--repo", str(sample), "--format", "text"]) == 0
+    txt = capsys.readouterr().out
+    assert "EVIDENCE-BACKED IMPACTS" in txt
+    assert "tests/test_routes.py" in txt
+    assert "not probability" in txt
+
+
+def test_invalid_hops(sample):
+    with pytest.raises(ValueError, match="max_hops"):
+        analyze(sample, max_hops=0)
