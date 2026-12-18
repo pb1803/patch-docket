@@ -135,3 +135,5 @@
 - Added real staged TypeScript before/after demo and CI JSON artifacts.
 - Hardened local API Host/Origin policy and demo session count; clean-install build workflow generates wheel, sdist and web bundle.
 - Open: external accuracy labels, full monorepo security/performance review, tagged public Release.
+
+- Added a separate C++ free-function/header staged-index demo (broken and repaired) and verified the before/after CI workflow; target code was not compiled or executed.

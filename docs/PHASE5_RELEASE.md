@@ -56,6 +56,19 @@ This stages the corrected TypeScript caller, verifies that the earlier argument 
 
 [Verified TypeScript broken-to-fixed CI demo](https://github.com/pb1803/patch-docket/actions/runs/50324473368).
 
+### Independent C++ header-change demo
+
+To stage a real breaking C++ header edit in a fresh sibling Git repository:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/phase5_cpp_demo.py prepare
+.\.venv\Scripts\python.exe scripts/phase5_cpp_demo.py fix
+```
+
+Open the sibling `E:\resume\patch-docket\patch-docket-cpp-demo` path in the local dashboard. The first analysis traces both source callers and suggested C++ tests, and the second shows the argument mismatch warnings disappearing. This is static syntax evidence: no compiler and no C++ runtime are invoked.
+
+[Verified C++ before/after GitHub Actions run](https://github.com/pb1803/patch-docket/actions/runs/50326428107).
+
 ## Packaging and CI
 
 [Distribution build and clean-install workflow](https://github.com/pb1803/patch-docket/actions/workflows/distribution.yml) builds the version 0.5.0 Python wheel, source archive and compiled Vite frontend assets. It installs the wheel into a fresh Python environment, smoke-checks an actual TypeScript AST parse and imports the API before uploading artifacts.

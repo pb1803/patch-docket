@@ -60,7 +60,7 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Integrate all supported language graphs with the same Git-index reporting engine, API, dashboard and test recommendations.
 - [x] Bounded file count/blob read size, local Host/Origin checks and demo-session caps.
 - [x] Build version 0.5.0 Python source/wheel archives and React dist bundle; verify installing wheel into a clean environment.
-- [x] Create real before/after TypeScript staged-index demo and publish JSON evidence artifacts through CI.
+- [x] Create real before/after TypeScript and C++ staged-index demos and publish JSON evidence artifacts through CI.
 - [x] Publish install documentation, language scope table, limitations and portfolio-ready proof notes.
 - [ ] Independently review representative JS/TS and C++ graph target labels; measure precision/recall (fixtures are not enough).
 - [ ] Run large mixed-monorepo RSS/incremental benchmark and full security review.

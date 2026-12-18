@@ -221,4 +221,11 @@ Create a real staged TypeScript missing-argument example (separate sibling Git r
 
 Import each generated JSON report or scan the sibling demo folder in the local dashboard. The TypeScript files are never executed.
 
+An equivalent conservative **C++ header/function** demo is available:
+
+    .\.venv\Scripts\python.exe scripts/phase5_cpp_demo.py prepare
+    .\.venv\Scripts\python.exe scripts/phase5_cpp_demo.py fix
+
+It creates the separate sibling folder `patch-docket-cpp-demo` and outputs real static before/after JSON reports without compiling or running the C++ code.
+
 [Language support, limitations, release preparation and portfolio proof](docs/PHASE5_RELEASE.md). The version 0.5.0 wheel and web assets are available as GitHub Actions build artifacts; a public tagged release has not yet been published.
