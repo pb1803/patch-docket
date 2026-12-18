@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import tracemalloc
 from pathlib import Path
 from time import perf_counter
 
@@ -62,18 +63,37 @@ def benchmark_one(path: Path) -> dict:
     }
 
 
-def run(paths: list[Path]) -> dict:
+def run(paths: list[Path], profile_memory: bool = False) -> dict:
+    records = []
+    for path in paths:
+        result = benchmark_one(path)  # Uninstrumented timing baseline.
+        if profile_memory:
+            tracemalloc.start()
+            try:
+                benchmark_one(path)  # Separate instrumented repeat.
+                _, peak = tracemalloc.get_traced_memory()
+                result["peak_traced_python_allocations_mib"] = round(
+                    peak / (1024 * 1024), 3
+                )
+                result["memory_metric"] = (
+                    "tracemalloc peak Python allocations during separate "
+                    "instrumented full scan; excludes unmanaged native RSS"
+                )
+            finally:
+                tracemalloc.stop()
+        records.append(result)
     return {
-        "schema_version": "0.1",
+        "schema_version": "0.2",
         "benchmark_type": "unlabeled_read_only_real_repository",
         "limitations": [
-            "Repository SHA is recorded for reproducibility but clone refs can change between runs.",
-            "Git blob scan, AST parse and graph construction times reflect this CI runner, not user PC.",
+            "Public repo SHA recorded for exact replay; pin benchmark checkout to this SHA.",
+            "Timings are one uninstrumented pass on a CI runner, not a Windows benchmark.",
+            "Optional tracemalloc peak is measured in a separately repeated pass, not process RSS.",
             "Static call expression resolution rate is not real-world accuracy.",
             "No runtime bugs, dependency impacts, or CI outcomes are confirmed.",
             "No application source is executed or transmitted by this benchmark.",
         ],
-        "repositories": [benchmark_one(path) for path in paths],
+        "repositories": records,
     }
 
 
@@ -81,8 +101,10 @@ def main(argv=None) -> int:
     cli = argparse.ArgumentParser()
     cli.add_argument("--repo", type=Path, action="append", required=True)
     cli.add_argument("--output", type=Path)
+    cli.add_argument("--profile-memory", action="store_true",
+                     help="Repeat each scan with tracemalloc and record peak Python allocations")
     args = cli.parse_args(argv)
-    report = run(args.repo)
+    report = run(args.repo, profile_memory=args.profile_memory)
     output = json.dumps(report, indent=2)
     print(output)
     if args.output:

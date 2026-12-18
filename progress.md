@@ -73,3 +73,13 @@
 - Improved Python graph resolution for explicitly imported package re-exports and nested local function calls. Removed O(file_count) per-reference module prefix scans.
 - Added an isolated, opt-in/public-source GitHub Actions graph benchmark for Flask, pytest and FastAPI: record exact repository SHA, syntax parse coverage, graph edge counts and wall-clock timings. Never execute cloned application modules.
 - Pending verification: Actions CI and public benchmark artifacts; real-world labeled impact precision, domain shift and full model auditing remain unfinished.
+
+
+## 2026-12-18: Phase 3 deeper evaluation implementation
+- Created [ROADMAP.md](ROADMAP.md), the canonical 5-phase checklist.
+- Inspected pinned Flask, pytest and FastAPI source to curate 17 expected static callsites and 4 negative sites at documented lines.
+- Added SHA-guarded source-evidence evaluation, comparing caller/target/line edges, and stating sample-selection limits.
+- Added three synthetic contract-change scenarios in disposable public index snapshots (5 selected callers); both Git index and worktree must remain unchanged after reporting. These are **not actual observed defects**.
+- Added optionally measured peak Python allocations via separately instrumented complete graph scan, without contaminating the earlier uninstrumented time estimates.
+- CI workflow now stores four artifacts for the baseline, audited callsites, synthetic changed-index propagation and memory/performance.
+- Pending actual workflow results and independent external impact-label review. Dataset-to-Git feature-shift and per-repo SZZ calibration remain future research.

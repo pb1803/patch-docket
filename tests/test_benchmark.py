@@ -34,3 +34,22 @@ def test_coverage_is_not_claimed_as_accuracy(tmp_path):
     # resolution must not be presented as empirical impact accuracy.
     from patch_docket.benchmark import run
     assert "not real-world accuracy" in " ".join(run([])["limitations"])
+
+
+
+def test_optional_memory_profile_uses_separate_pass(tmp_path):
+    import subprocess
+    from patch_docket.benchmark import run
+    subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "sample@example.invalid"],
+                   cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "Sample"],
+                   cwd=tmp_path, check=True, capture_output=True)
+    (tmp_path / "sample.py").write_text("def f():\n return 1\n")
+    subprocess.run(["git", "add", "sample.py"], cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "sample"], cwd=tmp_path,
+                   check=True, capture_output=True)
+    report = run([tmp_path], profile_memory=True)
+    assert report["repositories"][0]["peak_traced_python_allocations_mib"] >= 0
+    assert "unmanaged native RSS" in report["repositories"][0]["memory_metric"]
+    assert report["schema_version"] == "0.2"

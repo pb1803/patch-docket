@@ -1,0 +1,212 @@
+{
+  "version": "0.1.0",
+  "label_kind": "source_inspected_static_reference_only",
+  "disclaimer": "Source lines inspected in pinned public GitHub files. Expected edges are syntax reference assertions, NOT observed runtime effects, automatically proven impact, independently adjudicated ground truth, or bug labels.",
+  "repositories": [
+    {
+      "slug": "pallets/flask",
+      "revision": "49943b5a94413a530761350f04e896f76e8d620e",
+      "positives": [
+        {
+          "id": "pallets_flask_p1",
+          "source_file": "src/flask/app.py",
+          "caller": "Flask.send_static_file",
+          "line": 408,
+          "source_fragment": "send_from_directory(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "send_from_directory"
+        },
+        {
+          "id": "pallets_flask_p2",
+          "source_file": "src/flask/app.py",
+          "caller": "Flask.run",
+          "line": 718,
+          "source_fragment": "get_load_dotenv(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "get_load_dotenv"
+        },
+        {
+          "id": "pallets_flask_p3",
+          "source_file": "src/flask/app.py",
+          "caller": "Flask.run",
+          "line": 723,
+          "source_fragment": "get_debug_flag(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "get_debug_flag"
+        },
+        {
+          "id": "pallets_flask_p4",
+          "source_file": "src/flask/app.py",
+          "caller": "Flask.run",
+          "line": 719,
+          "source_fragment": "cli.load_dotenv(",
+          "target_file": "src/flask/cli.py",
+          "target_symbol": "load_dotenv"
+        },
+        {
+          "id": "pallets_flask_p5",
+          "source_file": "src/flask/cli.py",
+          "caller": "ScriptInfo.__init__",
+          "line": 322,
+          "source_fragment": "get_load_dotenv(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "get_load_dotenv"
+        },
+        {
+          "id": "pallets_flask_p6",
+          "source_file": "src/flask/cli.py",
+          "caller": "ScriptInfo.load_app",
+          "line": 349,
+          "source_fragment": "locate_app(",
+          "target_file": "src/flask/cli.py",
+          "target_symbol": "locate_app"
+        },
+        {
+          "id": "pallets_flask_p7",
+          "source_file": "src/flask/cli.py",
+          "caller": "ScriptInfo.load_app",
+          "line": 369,
+          "source_fragment": "get_debug_flag(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "get_debug_flag"
+        },
+        {
+          "id": "pallets_flask_p8",
+          "source_file": "src/flask/cli.py",
+          "caller": "run_command",
+          "line": 972,
+          "source_fragment": "get_debug_flag(",
+          "target_file": "src/flask/helpers.py",
+          "target_symbol": "get_debug_flag"
+        }
+      ],
+      "negatives": [
+        {
+          "id": "pallets_flask_n1",
+          "source_file": "src/flask/app.py",
+          "line": 495,
+          "source_fragment": "get_flashed_messages=get_flashed_messages",
+          "reason": "argument_reference_not_call"
+        }
+      ]
+    },
+    {
+      "slug": "pytest-dev/pytest",
+      "revision": "d5cef25fd01bbd87a51b9840ff30b4bd646793b2",
+      "positives": [
+        {
+          "id": "pytest-dev_pytest_p1",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "filename_arg",
+          "line": 323,
+          "source_fragment": "UsageError(",
+          "target_file": "src/_pytest/config/exceptions.py",
+          "target_symbol": "UsageError"
+        },
+        {
+          "id": "pytest-dev_pytest_p2",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "directory_arg",
+          "line": 334,
+          "source_fragment": "UsageError(",
+          "target_file": "src/_pytest/config/exceptions.py",
+          "target_symbol": "UsageError"
+        },
+        {
+          "id": "pytest-dev_pytest_p3",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "get_plugin_manager",
+          "line": 417,
+          "source_fragment": "get_config(",
+          "target_file": "src/_pytest/config/__init__.py",
+          "target_symbol": "get_config"
+        },
+        {
+          "id": "pytest-dev_pytest_p4",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "_prepareconfig",
+          "line": 434,
+          "source_fragment": "get_config(",
+          "target_file": "src/_pytest/config/__init__.py",
+          "target_symbol": "get_config"
+        },
+        {
+          "id": "pytest-dev_pytest_p5",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "Config.fromdictargs",
+          "line": 1476,
+          "source_fragment": "get_config(",
+          "target_file": "src/_pytest/config/__init__.py",
+          "target_symbol": "get_config"
+        },
+        {
+          "id": "pytest-dev_pytest_p6",
+          "source_file": "src/_pytest/config/__init__.py",
+          "caller": "Config._warn_or_fail_if_strict",
+          "line": 1703,
+          "source_fragment": "UsageError(",
+          "target_file": "src/_pytest/config/exceptions.py",
+          "target_symbol": "UsageError"
+        }
+      ],
+      "negatives": [
+        {
+          "id": "pytest-dev_pytest_n1",
+          "source_file": "src/_pytest/config/__init__.py",
+          "line": 322,
+          "source_fragment": "os.path.isdir(",
+          "reason": "external_standard_library_call"
+        },
+        {
+          "id": "pytest-dev_pytest_n2",
+          "source_file": "src/_pytest/config/__init__.py",
+          "line": 333,
+          "source_fragment": "os.path.isdir(",
+          "reason": "external_standard_library_call"
+        }
+      ]
+    },
+    {
+      "slug": "fastapi/fastapi",
+      "revision": "be154114d8e42cb8700f6da5e674581ee45acca0",
+      "positives": [
+        {
+          "id": "fastapi_fastapi_p1",
+          "source_file": "fastapi/applications.py",
+          "caller": "FastAPI.openapi",
+          "line": 1129,
+          "source_fragment": "get_openapi(",
+          "target_file": "fastapi/openapi/utils.py",
+          "target_symbol": "get_openapi"
+        },
+        {
+          "id": "fastapi_fastapi_p2",
+          "source_file": "fastapi/applications.py",
+          "caller": "FastAPI.setup.swagger_ui_html",
+          "line": 1172,
+          "source_fragment": "get_swagger_ui_html(",
+          "target_file": "fastapi/openapi/docs.py",
+          "target_symbol": "get_swagger_ui_html"
+        },
+        {
+          "id": "fastapi_fastapi_p3",
+          "source_file": "fastapi/applications.py",
+          "caller": "FastAPI.setup.redoc_html",
+          "line": 1197,
+          "source_fragment": "get_redoc_html(",
+          "target_file": "fastapi/openapi/docs.py",
+          "target_symbol": "get_redoc_html"
+        }
+      ],
+      "negatives": [
+        {
+          "id": "fastapi_fastapi_n1",
+          "source_file": "fastapi/applications.py",
+          "line": 1127,
+          "source_fragment": "self.router._get_routes_version(",
+          "reason": "attribute_dispatch_unresolved"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "version": "0.1",
+  "scope": "reversible_index_only_synthetic_contract_probe_on_pinned_public_sha",
+  "disclaimer": "These changes are staged in disposable CI checkouts only. They test static propagation to source-inspected callsites; no project code or tests are executed and no runtime breakage is observed.",
+  "probes": [
+    {
+      "slug": "pallets/flask",
+      "revision": "49943b5a94413a530761350f04e896f76e8d620e",
+      "path": "src/flask/helpers.py",
+      "old": "def get_debug_flag() -> bool:",
+      "replacement": "def get_debug_flag(_patch_docket_required: bool) -> bool:",
+      "target": "src/flask/helpers.py::get_debug_flag",
+      "expected_callers": [
+        {
+          "caller": "src/flask/app.py::Flask.run",
+          "line": 723
+        },
+        {
+          "caller": "src/flask/cli.py::ScriptInfo.load_app",
+          "line": 369
+        },
+        {
+          "caller": "src/flask/cli.py::run_command",
+          "line": 972
+        }
+      ]
+    },
+    {
+      "slug": "pytest-dev/pytest",
+      "revision": "d5cef25fd01bbd87a51b9840ff30b4bd646793b2",
+      "path": "src/_pytest/config/__init__.py",
+      "old": "def get_config(\n",
+      "replacement": "def get_config(\n    _patch_docket_required: str,\n",
+      "target": "src/_pytest/config/__init__.py::get_config",
+      "expected_callers": [
+        {
+          "caller": "src/_pytest/config/__init__.py::get_plugin_manager",
+          "line": 417
+        }
+      ]
+    },
+    {
+      "slug": "fastapi/fastapi",
+      "revision": "be154114d8e42cb8700f6da5e674581ee45acca0",
+      "path": "fastapi/openapi/utils.py",
+      "old": "def get_openapi(\n    *,\n",
+      "replacement": "def get_openapi(\n    *,\n    _patch_docket_required: str,\n",
+      "target": "fastapi/openapi/utils.py::get_openapi",
+      "expected_callers": [
+        {
+          "caller": "fastapi/applications.py::FastAPI.openapi",
+          "line": 1129
+        }
+      ]
+    }
+  ]
+}

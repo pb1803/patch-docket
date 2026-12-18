@@ -7,7 +7,10 @@ on:
     paths:
       - "src/patch_docket/benchmark.py"
       - "src/patch_docket/python_graph.py"
-      - "scripts/benchmark_public_repos.py"
+      - "src/patch_docket/public_reference_eval.py"
+      - "src/patch_docket/staged_probe.py"
+      - "tests/fixtures/public_source_references.json"
+      - "tests/fixtures/public_staged_probes.json"
       - ".github/workflows/public-benchmark.yml"
 
 permissions:
@@ -53,13 +56,32 @@ jobs:
             --suite tests/fixtures/graph_gold.json \
             --output artifacts/graph_gold_metrics.json \
             --fail-on-mismatch
-      - name: Benchmark real, unmodified source graphs
+      - name: Verify source-inspected pinned public call-site annotations
+        run: |
+          python -m patch_docket.public_reference_eval \
+            --catalog tests/fixtures/public_source_references.json \
+            --repo public/flask \
+            --repo public/pytest \
+            --repo public/fastapi \
+            --output artifacts/public_source_reference_audit.json \
+            --strict
+      - name: Run reversible index-only source change probes
+        run: |
+          python -m patch_docket.staged_probe \
+            --manifest tests/fixtures/public_staged_probes.json \
+            --repo public/flask \
+            --repo public/pytest \
+            --repo public/fastapi \
+            --output artifacts/public_staged_impact_probes.json \
+            --strict
+      - name: Benchmark real source graphs (with separate memory pass)
         shell: bash
         run: |
           python -m patch_docket.benchmark \
             --repo public/flask \
             --repo public/pytest \
             --repo public/fastapi \
+            --profile-memory \
             --output artifacts/public_graph_benchmark.json
       - name: Publish reproducible benchmark data
         uses: actions/upload-artifact@v4
@@ -68,5 +90,7 @@ jobs:
           path: |
             artifacts/public_graph_benchmark.json
             artifacts/graph_gold_metrics.json
+            artifacts/public_source_reference_audit.json
+            artifacts/public_staged_impact_probes.json
           retention-days: 30
           if-no-files-found: error
