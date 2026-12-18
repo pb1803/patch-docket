@@ -53,6 +53,8 @@ class JSFile:
     references: list[JSReference] = field(default_factory=list)
     imports: list[tuple[str, int]] = field(default_factory=list)
     aliases: dict[str, tuple[str, str]] = field(default_factory=dict)
+    bound_names: dict[str, set[str]] = field(default_factory=dict)
+    root_structure: str = ""
     error: str | None = None
 
 
@@ -101,16 +103,14 @@ def _relative_module(importer: str, specifier: str, files: set[str]) -> str | No
     return next(iter(matches)) if len(matches) == 1 else None
 
 
-def _imports(js: JSFile, source: str) -> None:
+def _imports(js: JSFile, source: str, tree) -> None:
     """Read import spellings from AST-validated import statements only.
 
     The regex is limited to *actual* import AST nodes (not arbitrary source
     text, comments, or strings). Alias and namespace patterns are deliberately
     conservative, not a complete module resolver.
     """
-    parser = _grammar(js.path)
     raw = source.encode("utf8")
-    tree = parser.parse(raw)
     stack = [tree.root_node]
     while stack:
         node = stack.pop()
@@ -180,12 +180,31 @@ def parse(path: str, source: str) -> JSFile:
     if tree.root_node.has_error:
         result.error = "JavaScript/TypeScript syntax could not be parsed completely"
         return result
-    _imports(result, source)
+    _imports(result, source, tree)
+    structural_nodes = []
+    for item in tree.root_node.named_children:
+        if item.type in {"comment", "import_statement", "function_declaration",
+                         "generator_function_declaration", "class_declaration"}:
+            continue
+        if item.type == "export_statement" and any(
+            child.type in DECLS for child in item.named_children
+        ):
+            continue
+        structural_nodes.append(_compact(_node_text(item, raw)))
+    result.root_structure = "|".join(structural_nodes)
 
     def register(name: str, node, owner: str, kind: str):
         full = owner + "." + name if owner != MODULE else name
         signature, required, rest = _parameters(node, raw)
         body = node.child_by_field_name("body")
+        params = node.child_by_field_name("parameters")
+        if params is not None:
+            names = {_node_text(ch, raw).split(":", 1)[0].split("=", 1)[0]
+                     .strip().removeprefix("...").removesuffix("?").strip()
+                     for ch in params.named_children}
+            result.bound_names.setdefault(full, set()).update(
+                n for n in names if re.fullmatch(r"[\w$]+", n)
+            )
         result.symbols[full] = JSSymbol(
             name=full, line=node.start_point.row + 1, kind=kind,
             contract=_compact(kind + "(" + signature + ")"),
@@ -205,8 +224,12 @@ def parse(path: str, source: str) -> JSFile:
         elif ty == "variable_declarator":
             value = node.child_by_field_name("value")
             name = node.child_by_field_name("name")
-            if value is not None and name is not None and value.type in FUNCTION_VALUES:
-                owner = register(_node_text(name, raw), value, owner, "function")
+            if name is not None:
+                binding = _node_text(name, raw)
+                if value is not None and value.type in FUNCTION_VALUES:
+                    owner = register(binding, value, owner, "function")
+                elif re.fullmatch(r"[\w$]+", binding):
+                    result.bound_names.setdefault(owner, set()).add(binding)
         elif ty == "call_expression":
             callee = node.child_by_field_name("function")
             args = node.child_by_field_name("arguments")
@@ -243,6 +266,11 @@ def compare(before: JSFile | None, after: JSFile | None) -> list[dict]:
             continue
         findings.append({"kind": kind, "symbol": key,
                          "line": (b or a).line, "description": description})
+    if before and after and before.root_structure != after.root_structure:
+        findings.append({
+            "kind": "module_code_changed", "symbol": MODULE, "line": 1,
+            "description": "Changed top-level JS/TS configuration or statements.",
+        })
     return findings
 
 
@@ -267,7 +295,8 @@ def build_graph(files: dict[str, JSFile], snapshot: str) -> list[Edge]:
             else:
                 root, dot, rest = name.partition(".")
                 alias = module.aliases.get(root)
-                if alias:
+                if (alias and root not in module.bound_names.get(call.owner, set())
+                        and root not in module.bound_names.get(MODULE, set())):
                     import_spec, imported = alias
                     target_path = _relative_module(path, import_spec, existing)
                     if target_path:
