@@ -16,6 +16,7 @@ MODEL_FEATURE_COLUMNS = (
 )
 
 TEST_SEGMENT = re.compile(r"(^|/)(tests?|__tests__)(/|$)", re.IGNORECASE)
+TEST_NAME_TOKEN = re.compile(r"(^|[._-])tests?([._-]|$)", re.IGNORECASE)
 
 
 def is_test_file(path: str) -> bool:
@@ -23,6 +24,7 @@ def is_test_file(path: str) -> bool:
     basename = PurePosixPath(path).name.lower()
     return bool(
         TEST_SEGMENT.search(path)
+        or TEST_NAME_TOKEN.search(basename)
         or basename.startswith("test_")
         or basename.endswith(("_test.py", "_test.go", ".test.js", ".spec.js", ".test.ts", ".spec.ts"))
     )

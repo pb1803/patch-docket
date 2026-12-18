@@ -83,3 +83,12 @@ def test_historical_feature_semantics_go_tests_nested_dirs_and_dotfiles():
     assert result["ndirs"] == 3  # internal/a, internal/b, root
     assert result["nexts"] == 2  # .go and named dotfile
     assert result["test_ratio"] == 1/3
+
+
+
+def test_test_name_token_for_shell_script_in_real_history():
+    from patch_docket.features import is_test_file
+    assert is_test_file("scripts/make/go-test.sh")
+    assert is_test_file("scripts/ci/unit-tests.yml")
+    assert not is_test_file("scripts/make/go-lint.sh")
+    assert not is_test_file("src/latest.go")
