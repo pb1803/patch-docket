@@ -1,0 +1,50 @@
+name: Public Python graph performance benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/benchmark.py"
+      - "src/patch_docket/python_graph.py"
+      - "scripts/benchmark_public_repos.py"
+      - ".github/workflows/public-benchmark.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Patch Docket
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Patch Docket
+        run: python -m pip install -e .
+      - name: Clone public repository samples
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/patch-docket-public"
+          git clone --depth=1 --quiet https://github.com/pallets/flask.git "$RUNNER_TEMP/patch-docket-public/flask"
+          git clone --depth=1 --quiet https://github.com/pytest-dev/pytest.git "$RUNNER_TEMP/patch-docket-public/pytest"
+          git clone --depth=1 --quiet https://github.com/fastapi/fastapi.git "$RUNNER_TEMP/patch-docket-public/fastapi"
+      - name: Benchmark real, unmodified source graphs
+        shell: bash
+        run: |
+          python -m patch_docket.benchmark \
+            --repo "$RUNNER_TEMP/patch-docket-public/flask" \
+            --repo "$RUNNER_TEMP/patch-docket-public/pytest" \
+            --repo "$RUNNER_TEMP/patch-docket-public/fastapi" \
+            --output artifacts/public_graph_benchmark.json
+      - name: Publish reproducible benchmark data
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-docket-public-graph-benchmark
+          path: artifacts/public_graph_benchmark.json
+          retention-days: 30
+          if-no-files-found: error

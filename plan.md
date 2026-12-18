@@ -19,7 +19,7 @@ Build a developer-grade, evidence-based change-impact analyzer with an optional 
 4. [x] Separate static call evidence from conservative module dependencies; do not claim runtime breakage.
 5. [x] Produce affected files/symbols, relevant test paths, deterministic JSON/text, integration fixtures.
 6. [x] Handle deletions, renames, invalid Python, unstaged edits and whitespace changes.
-7. [ ] Add external Python graph gold-standard precision/recall evaluation, framework-specific resolution and performance measurements.
+7. [~] Added hand-authored static reference gold fixtures plus external open-source graph performance/coverage measurements; real-world precision/recall annotations still pending.
 8. [ ] Extend to TypeScript after measured Python quality.
 
 ## Phase 3 — rigorous experimental research
@@ -27,7 +27,7 @@ Build a developer-grade, evidence-based change-impact analyzer with an optional 
 2. Measure distribution shift between labeled commits and local staged PR-sized changes.
 3. Compare AP, ROC-AUC, F1, Brier, subgroup metrics, prevalence and calibration by repository.
 4. Curate manually reviewed change-impact cases with *actual downstream evidence*.
-5. Test incremental graph updates; measure latency, memory, precision@k and false positives.
+5. [~] Added public repository latency and graph-coverage benchmark plus fixture false-positive/missed-edge metrics; incremental updates, actual memory and real-world impact precision@k still pending.
 6. Optional multitask model for ranking touched dependencies **only after collecting labels**.
 
 ## Phase 4 — product integration

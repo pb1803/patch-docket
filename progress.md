@@ -66,3 +66,10 @@
 - Replaced the invalid-repository case with deterministic fake-Git rejection that checks the error propagates as `GitReadError` (a `RuntimeError` subtype).
 - Added controlled positive test proving a nested directory under an enclosing real worktree is valid and must not raise. Existing integration tests still verify actual Git behavior and staged index reading.
 - Windows + Linux GitHub Actions matrix remains enabled; local user verification is still important.
+
+## 2026-12-18: Phase 3 initial evaluation and graph accuracy engineering
+- Added 14 independently specified code-fixture cases for syntactic call edges (positive/negative alias, shadowing, nested calls, relative imports, src-layout packages, re-exports, dynamic behavior).
+- Implemented `patch_docket.evaluate` with explicit TP/FP/FN and fixture precision/recall; output labeled as **toy fixture quality only**.
+- Improved Python graph resolution for explicitly imported package re-exports and nested local function calls. Removed O(file_count) per-reference module prefix scans.
+- Added an isolated, opt-in/public-source GitHub Actions graph benchmark for Flask, pytest and FastAPI: record exact repository SHA, syntax parse coverage, graph edge counts and wall-clock timings. Never execute cloned application modules.
+- Pending verification: Actions CI and public benchmark artifacts; real-world labeled impact precision, domain shift and full model auditing remain unfinished.

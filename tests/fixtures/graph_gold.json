@@ -1,0 +1,178 @@
+{
+  "format_version": "0.1",
+  "label_type": "handcrafted_ast_reference_expectations",
+  "notes": "Small independent code snippets written expressly for regression benchmarking. Not evidence of real-world precision, accuracy, or breakages.",
+  "cases": [
+    {
+      "id": "relative_import_alias",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/core.py": "def validate(value):\n    return bool(value)\n",
+        "pkg/service.py": "from .core import validate as check\n\ndef authorize():\n    return check('ok')\n"
+      },
+      "expected": [
+        [
+          "pkg/service.py::authorize",
+          "pkg/core.py::validate"
+        ]
+      ]
+    },
+    {
+      "id": "src_layout_import_alias",
+      "files": {
+        "src/acme/__init__.py": "",
+        "src/acme/core.py": "def ping():\n    return 1\n",
+        "src/acme/api.py": "import acme.core as util\n\ndef run():\n    return util.ping()\n"
+      },
+      "expected": [
+        [
+          "src/acme/api.py::run",
+          "src/acme/core.py::ping"
+        ]
+      ]
+    },
+    {
+      "id": "self_method",
+      "files": {
+        "pkg/worker.py": "class Worker:\n    def helper(self):\n        return 1\n    def run(self):\n        return self.helper()\n"
+      },
+      "expected": [
+        [
+          "pkg/worker.py::Worker.run",
+          "pkg/worker.py::Worker.helper"
+        ]
+      ]
+    },
+    {
+      "id": "two_hop_tests",
+      "files": {
+        "pkg/core.py": "def make():\n    return 1\n",
+        "pkg/service.py": "from .core import make\n\ndef process():\n    return make()\n",
+        "tests/test_service.py": "from pkg.service import process\n\ndef test_process():\n    return process()\n"
+      },
+      "expected": [
+        [
+          "pkg/service.py::process",
+          "pkg/core.py::make"
+        ],
+        [
+          "tests/test_service.py::test_process",
+          "pkg/service.py::process"
+        ]
+      ]
+    },
+    {
+      "id": "parameter_shadow",
+      "files": {
+        "pkg/core.py": "def validate():\n    return True\n",
+        "pkg/client.py": "from .core import validate as action\n\ndef work(action):\n    return action()\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "dynamic_import",
+      "files": {
+        "pkg/core.py": "def action():\n    return True\n",
+        "pkg/client.py": "from importlib import import_module\n\ndef work():\n    return import_module('pkg.core').action()\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "same_module_call",
+      "files": {
+        "pkg/service.py": "def helper():\n    return 1\n\ndef serve():\n    return helper()\n"
+      },
+      "expected": [
+        [
+          "pkg/service.py::serve",
+          "pkg/service.py::helper"
+        ]
+      ]
+    },
+    {
+      "id": "package_init_reexport",
+      "files": {
+        "pkg/__init__.py": "from .core import action\n",
+        "pkg/core.py": "def action():\n    return 1\n",
+        "pkg/user.py": "from pkg import action as imported\n\ndef run():\n    return imported()\n"
+      },
+      "expected": [
+        [
+          "pkg/user.py::run",
+          "pkg/core.py::action"
+        ]
+      ]
+    },
+    {
+      "id": "multiple_reexports",
+      "files": {
+        "pkg/__init__.py": "from .bridge import action\n",
+        "pkg/bridge.py": "from .core import action\n",
+        "pkg/core.py": "def action():\n    return 1\n",
+        "pkg/user.py": "from pkg import action\n\ndef run():\n    return action()\n"
+      },
+      "expected": [
+        [
+          "pkg/user.py::run",
+          "pkg/core.py::action"
+        ]
+      ]
+    },
+    {
+      "id": "relative_module_import",
+      "files": {
+        "pkg/__init__.py": "",
+        "pkg/util.py": "def action():\n    return 1\n",
+        "pkg/user.py": "from . import util\n\ndef run():\n    return util.action()\n"
+      },
+      "expected": [
+        [
+          "pkg/user.py::run",
+          "pkg/util.py::action"
+        ]
+      ]
+    },
+    {
+      "id": "ambiguous_module_lookup",
+      "files": {
+        "src/pkg.py": "def action():\n    return 1\n",
+        "pkg.py": "def action():\n    return 1\n",
+        "client.py": "from pkg import action\n\ndef run():\n    return action()\n"
+      },
+      "expected": []
+    },
+    {
+      "id": "nested_local_function",
+      "files": {
+        "pkg/job.py": "def outer():\n    def helper():\n        return 1\n    return helper()\n"
+      },
+      "expected": [
+        [
+          "pkg/job.py::outer",
+          "pkg/job.py::outer.helper"
+        ]
+      ]
+    },
+    {
+      "id": "module_level_reference",
+      "files": {
+        "pkg/core.py": "def work():\n    return 1\n",
+        "pkg/app.py": "from .core import work\nRESULT = work()\n"
+      },
+      "expected": [
+        [
+          "pkg/app.py::<module>",
+          "pkg/core.py::work"
+        ]
+      ]
+    },
+    {
+      "id": "lexical_assignment_shadow",
+      "files": {
+        "pkg/core.py": "def check():\n    return 1\n",
+        "pkg/app.py": "from .core import check\n\ndef work():\n    check = lambda: 2\n    return check()\n"
+      },
+      "expected": []
+    }
+  ]
+}

@@ -337,15 +337,36 @@ def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
     # An ambiguous dotted import is intentionally not resolved to a project file.
     lookup = {name: next(iter(paths)) for name, paths in candidates.items() if len(paths) == 1}
 
-    def resolve(qualified: str) -> str | None:
-        # Resolve 'pkg.core.validate' -> 'pkg/core.py::validate', or a module.
-        for prefix in sorted(lookup, key=len, reverse=True):
-            if qualified == prefix:
-                return lookup[prefix] + "::" + MODULE
-            if qualified.startswith(prefix + "."):
-                rest = qualified[len(prefix) + 1:]
-                if rest in modules[lookup[prefix]].symbols:
-                    return lookup[prefix] + "::" + rest
+    def resolve(qualified: str, seen: set[str] | None = None) -> str | None:
+        """Resolve local symbols and explicitly re-exported imported names.
+
+        Chase an import alias only when it is directly recorded in a local
+        module scope. Cycles and ambiguous modules remain unresolved.
+        """
+        seen = seen if seen is not None else set()
+        if qualified in seen:
+            return None
+        seen.add(qualified)
+        pieces = qualified.split(".")
+        # Inspect dotted-name prefixes rather than all modules in the repo.
+        # The previous approach was O(files * calls) in larger projects.
+        for end in range(len(pieces), 0, -1):
+            prefix = ".".join(pieces[:end])
+            module_path = lookup.get(prefix)
+            if module_path is None:
+                continue
+            if end == len(pieces):
+                return module_path + "::" + MODULE
+            rest = ".".join(pieces[end:])
+            module = modules[module_path]
+            if rest in module.symbols:
+                return module_path + "::" + rest
+            if "." not in rest:
+                alias = module.scopes.get(MODULE, {}).get(rest)
+                if alias and alias != qualified:
+                    resolved = resolve(alias, seen)
+                    if resolved:
+                        return resolved
         return None
 
     edges: set[Edge] = set()
@@ -383,12 +404,17 @@ def build_graph(modules: dict[str, PythonFile], snapshot: str) -> list[Edge]:
                     method = parent_class + "." + suffix
                     if method in source.symbols:
                         target = path + "::" + method
-            else:
-                # Local top-level or class-scope function/class reference.
-                owner_class = ref.owner.rpartition(".")[0]
-                if owner_class and owner_class + "." + expr in source.symbols:
-                    target = path + "::" + owner_class + "." + expr
-                elif expr in source.symbols:
+            elif not shadowed:
+                # Search from the immediate lexical scope outward, including
+                # nested functions. Do not mistake a shadowing parameter or
+                # assignment for a reference to a local declaration.
+                levels = ref.owner.split(".") if ref.owner != MODULE else []
+                for depth in range(len(levels), 0, -1):
+                    candidate = ".".join(levels[:depth]) + "." + expr
+                    if candidate in source.symbols:
+                        target = path + "::" + candidate
+                        break
+                if target is None and expr in source.symbols:
                     target = path + "::" + expr
             if target and target != owner:
                 issue = None

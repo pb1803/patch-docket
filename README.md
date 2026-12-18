@@ -114,3 +114,25 @@ python scripts/demo_impact.py --output artifacts/demo_impact.json
 ```
 
 See the [demo workflow](.github/workflows/demo.yml) and [Python graph contract](docs/CHANGE_IMPACT.md).
+
+
+## Phase 3 — graph quality and real-source performance
+
+The static dependency analyzer now includes a small, hand-authored **14-case graph regression benchmark** and a separate automated workflow that scans **real public repositories** (Flask, pytest, FastAPI). These answer different questions:
+
+- **Gold fixture suite:** checks whether the engine resolves a precisely specified syntactic call edge, with explicit expected edges and negatives. This is a developer regression test, **not measured accuracy on real code**.
+- **Real repository benchmark:** records the checked-out repository SHA, Python files, AST parse problems, syntactic calls, resolved call edges, graph size, and reading/parsing/build times. **Graph coverage is not precision/recall, test coverage, a runtime failure prediction, or measured impact accuracy.**
+
+Run the fixture suite:
+
+```bash
+python -m patch_docket.evaluate --fail-on-mismatch --output artifacts/graph_gold_metrics.json
+```
+
+Run the graph performance benchmark on a locally cloned *clean* Python project:
+
+```bash
+python -m patch_docket.benchmark --repo /path/to/python-project --output artifacts/local_graph_benchmark.json
+```
+
+For public benchmark artifacts go to **Actions → Public Python graph performance benchmark**. Its workflow downloads public repositories in an isolated GitHub runner, never imports their code, and records exact commit IDs. See [Phase 3 evaluation protocol](docs/PHASE3_EVALUATION.md).
