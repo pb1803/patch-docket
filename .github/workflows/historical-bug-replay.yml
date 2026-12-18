@@ -1,0 +1,55 @@
+name: Replay one published historical bug-fix impact case
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/real_bug_replay.py"
+      - ".github/workflows/historical-bug-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout Patch Docket
+        uses: actions/checkout@v4
+      - name: Checkout published BugsInPy metadata and patch
+        uses: actions/checkout@v4
+        with:
+          repository: soarsmu/BugsInPy
+          ref: 11c5f1eea954a42132cfd06bf257766a7963e0fd
+          path: external/bugsinpy
+          persist-credentials: false
+      - name: Checkout buggy historical FastAPI source commit
+        uses: actions/checkout@v4
+        with:
+          repository: fastapi/fastapi
+          ref: 766157bfb4e7dfccba09ab398e8ec444d14e947c
+          path: external/fastapi-buggy
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analysis engine
+        run: python -m pip install -e .
+      - name: Replay published fix in index and compare suggested test path
+        run: |
+          python -m patch_docket.real_bug_replay \
+            --repo external/fastapi-buggy \
+            --patch external/bugsinpy/projects/fastapi/bugs/1/bug_patch.txt \
+            --expected-head 766157bfb4e7dfccba09ab398e8ec444d14e947c \
+            --revealing-test tests/test_jsonable_encoder.py \
+            --output artifacts/historical_fastapi_bug1_replay.json
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-fastapi-bug1-replay
+          path: artifacts/historical_fastapi_bug1_replay.json
+          retention-days: 30
+          if-no-files-found: error
