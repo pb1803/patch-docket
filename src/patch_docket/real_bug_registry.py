@@ -24,7 +24,7 @@ BUGSJS_RAW = (
     "https://raw.githubusercontent.com/BugsJS/bug-dataset/"
     + BUGSJS_PIN + "/"
 )
-_SHA = re.compile(r"^[0-9a-f]{40}$")
+_SHA = re.compile(r"^[0-9a-f]{7,40}$")
 
 
 def _kv(text: str) -> dict[str, str]:
@@ -59,6 +59,7 @@ def collect_bugsinpy(root: Path) -> list[dict]:
             "dataset": "BugsInPy", "project": path.parts[-4],
             "case_id": path.parent.name,
             "buggy_commit": buggy, "fixed_commit": fixed,
+            "abbreviated_sha": len(buggy) < 40 or len(fixed) < 40,
             "python_version": fields.get("python_version"),
             "test_file": fields.get("test_file"),
             "metadata_valid": True,
@@ -122,6 +123,8 @@ def summarize(bugsinpy: list[dict], bugsjs: list[dict]) -> dict:
                 "revision": BUGSINPY_PIN,
                 "metadata_records": len(bugsinpy),
                 "valid_buggy_fixed_sha_pairs": len(valid_py),
+                "fully_qualified_sha_pairs": sum(not r["abbreviated_sha"] for r in valid_py),
+                "abbreviated_sha_cases_need_resolution": sum(r["abbreviated_sha"] for r in valid_py),
                 "projects": len({r["project"] for r in bugsinpy}),
             },
             "BugsJS": {
@@ -138,6 +141,7 @@ def summarize(bugsinpy: list[dict], bugsjs: list[dict]) -> dict:
         "limitations": [
             "Independent real-bug metadata, NOT the historical SZZ training label.",
             "BugsInPy buggy/fixed pairs were not checked out, installed or tested here.",
+            "Abbreviated BugsInPy commit IDs require explicit expansion against source Git history before checkout.",
             "BugsJS failed-test counts were published by the dataset authors, not newly executed.",
             "No causal graph edges or impacted file labels are inferred from this metadata.",
             "No model metrics or graph impact precision/recall are computed from this registry.",

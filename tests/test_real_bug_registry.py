@@ -71,3 +71,21 @@ def test_bugsjs_rejects_invalid_test_counts():
             return Response(sources[url])
     with pytest.raises(ValueError, match="Invalid BugsJS"):
         collect_bugsjs(session=Session())
+
+
+
+def test_bugsinpy_short_git_ids_are_valid_but_not_full_sha(tmp_path):
+    d = tmp_path / "projects" / "pandas" / "bugs" / "1"
+    d.mkdir(parents=True)
+    (d / "bug.info").write_text(
+        'buggy_commit_id="3fd150c"\n'
+        'fixed_commit_id="' + "a" * 40 + '"\n'
+        'test_file="pandas/tests/dtypes/test_dtypes.py"\n'
+    )
+    records = collect_bugsinpy(tmp_path)
+    assert records[0]["metadata_valid"]
+    assert records[0]["abbreviated_sha"]
+    stats = summarize(records, [])
+    assert stats["sources"]["BugsInPy"]["valid_buggy_fixed_sha_pairs"] == 1
+    assert stats["sources"]["BugsInPy"]["abbreviated_sha_cases_need_resolution"] == 1
+    assert stats["sources"]["BugsInPy"]["fully_qualified_sha_pairs"] == 0
