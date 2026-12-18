@@ -62,6 +62,14 @@ def compare(dataset: Path, repo: Path, dataset_repo: str,
             records.append({"sha": sha, "status": "git_diff_failed"})
             continue
         current = parse_patch(output.decode("utf-8", "replace"))
+        name_status, paths_data = _git(
+            root_path, "diff", "--name-only", "-z", "--find-renames",
+            ids[1], ids[0]
+        )
+        changed_paths = (
+            [p.decode("utf-8", "replace") for p in paths_data.split(b"\\0") if p]
+            if name_status == 0 else []
+        )
         expected = {k: float(row[k]) for k in FEATURE_COLUMNS}
         diffs = {
             k: {"dataset_value": expected[k], "patch_docket": current[k]}
@@ -72,6 +80,7 @@ def compare(dataset: Path, repo: Path, dataset_repo: str,
             "sha": sha, "status": "evaluated",
             "features_equal": not bool(diffs),
             "mismatched_features": diffs,
+            "changed_paths": changed_paths if diffs else [],
         })
     evaluated = [r for r in records if r["status"] == "evaluated"]
     count = {k: sum(k not in r["mismatched_features"] for r in evaluated)
@@ -111,10 +120,17 @@ def main(argv=None) -> int:
     result = compare(args.data, args.repo, args.dataset_repo, args.sample)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: result[k] for k in (
+    summary = {k: result[k] for k in (
         "dataset_repo", "attempted", "evaluated", "all_seven_features_exact",
         "per_feature_exact_match_counts", "match_rate_by_feature"
-    )}, indent=2))
+    )}
+    summary["mismatch_examples"] = [
+        {"sha": r["sha"], "differences": r["mismatched_features"],
+         "changed_paths": r["changed_paths"]}
+        for r in result["records"]
+        if r["status"] == "evaluated" and r["mismatched_features"]
+    ][:12]
+    print(json.dumps(summary, indent=2))
     return int(args.strict and (
         not result["evaluated"] or
         result["all_seven_features_exact"] != result["evaluated"]
