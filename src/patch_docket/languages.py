@@ -1,9 +1,6 @@
-"""Explicit language capability matrix.
-
-Git diff features operate on any text/binary files. Symbol-level impact is
-currently Python only. A recognized extension is NOT parser support.
-"""
+"""Language capabilities reflect optional grammar availability, not extensions alone."""
 from pathlib import PurePosixPath
+from importlib.util import find_spec
 
 LANGUAGES = {
     ".py": "Python",
@@ -30,22 +27,40 @@ MANIFESTS = {
 }
 
 
+def _grammars_available(*modules: str) -> bool:
+    return all(find_spec(module) is not None for module in modules)
+
+
 def describe(path: str) -> dict:
     name = PurePosixPath(path).name
     ext = PurePosixPath(path).suffix.lower()
     language = LANGUAGES.get(ext, "Unclassified")
+    missing = None
+    if ext == ".py":
+        level = "python_ast_symbols"
+    elif ext in {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"}:
+        grammar = ("tree_sitter_typescript" if ext in {".ts", ".tsx"}
+                   else "tree_sitter_javascript")
+        if _grammars_available("tree_sitter", grammar):
+            level = "js_ts_ast_symbols"
+        else:
+            level = "git_diff_features_only"
+            missing = "Install optional [languages] dependencies for JS/TS parsing"
+    elif ext in {".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".h"}:
+        if _grammars_available("tree_sitter", "tree_sitter_cpp"):
+            level = "cpp_ast_limited"
+        else:
+            level = "git_diff_features_only"
+            missing = "Install optional [languages] dependencies for C++ parsing"
+    else:
+        level = "git_diff_features_only"
     return {
         "path": path,
         "language": language,
-        "detail_level": ("python_ast_symbols" if ext == ".py"
-                         else "js_ts_ast_symbols" if ext in {
-                             ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"
-                         } else "cpp_ast_limited" if ext in {
-                             ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".h"
-                         } else "git_diff_features_only"),
+        "detail_level": level,
+        "missing_analyzer_dependency": missing,
         "is_build_or_dependency_manifest": name.lower() in MANIFESTS,
     }
-
 
 def coverage(changes: list[dict]) -> dict:
     entries = []
@@ -71,6 +86,6 @@ def coverage(changes: list[dict]) -> dict:
         "unique_language_labels": sorted({e["language"] for e in entries}),
         "notice": (
             "Language labels are file-extension classification, not AST support. "
-            "Git change statistics work across stacks. Python and JS/TS syntax graphs plus bounded C++ free-function analysis; other languages are Git-only."
+            "Git change statistics work across stacks. Python/JS/TS graphs and limited C++ analysis require available grammars; missing optional extras are identified as Git-only."
         ),
     }

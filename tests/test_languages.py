@@ -65,3 +65,25 @@ def test_full_mixed_stack_impact_cli(tmp_path):
     assert report["staged_files"] == 5
     assert report["features"]["nfiles"] == 5.0
     assert any("lack symbol analysis" in warning for warning in report["warnings"])
+
+
+
+def test_missing_js_cpp_grammars_downgrade_to_git_only(monkeypatch):
+    import patch_docket.languages as lang
+    real = lang.find_spec
+    def unavailable(name):
+        if name in {"tree_sitter_typescript", "tree_sitter_javascript", "tree_sitter_cpp"}:
+            return None
+        return real(name)
+    monkeypatch.setattr(lang, "find_spec", unavailable)
+    for name in ("src/main.tsx", "src/main.jsx", "src/main.cpp"):
+        item = lang.describe(name)
+        assert item["detail_level"] == "git_diff_features_only"
+        assert "Install optional" in item["missing_analyzer_dependency"]
+    summary = lang.coverage([
+        {"path": "src/main.tsx", "status": "M"},
+        {"path": "src/main.cpp", "status": "M"},
+    ])
+    assert summary["git_diff_only_files"] == 2
+    assert summary["js_ts_symbol_analyzer_files"] == 0
+    assert summary["cpp_symbol_analyzer_files"] == 0
