@@ -13,3 +13,8 @@ models/
 *.joblib
 .env
 .DS_Store
+
+# Local web dashboard
+web/node_modules/
+web/dist/
+web/.vite/
