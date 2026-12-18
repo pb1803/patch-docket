@@ -140,7 +140,7 @@ For public benchmark artifacts go to **Actions → Public Python graph performan
 
 ## Full five-phase checklist
 
-The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 and 2 are complete; Phase 3 is active; Phases 4 and 5 remain upcoming. The source-inspected Phase 3 audit and synthetic staged experiments are documented in [docs/PUBLIC_SOURCE_AUDIT.md](docs/PUBLIC_SOURCE_AUDIT.md).
+The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 and 2 are complete; Phase 3 has ongoing research validation; Phase 4 is implemented; Phase 5 language adapters and final release remain upcoming. The source-inspected Phase 3 audit and synthetic staged experiments are documented in [docs/PUBLIC_SOURCE_AUDIT.md](docs/PUBLIC_SOURCE_AUDIT.md).
 
 
 ### Model subgroup audit
