@@ -89,3 +89,23 @@ def test_bugsinpy_short_git_ids_are_valid_but_not_full_sha(tmp_path):
     assert stats["sources"]["BugsInPy"]["valid_buggy_fixed_sha_pairs"] == 1
     assert stats["sources"]["BugsInPy"]["abbreviated_sha_cases_need_resolution"] == 1
     assert stats["sources"]["BugsInPy"]["fully_qualified_sha_pairs"] == 0
+
+
+
+def test_historical_real_fix_patch_features_are_not_defect_labels(tmp_path):
+    d = tmp_path / "projects" / "fastapi" / "bugs" / "3"
+    d.mkdir(parents=True)
+    (d / "bug.info").write_text(
+        'buggy_commit_id="' + "f" * 40 + '"\n'
+        'fixed_commit_id="' + "a" * 40 + '"\n'
+        'test_file="tests/test_bug.py"\n')
+    (d / "bug_patch.txt").write_text(
+        "diff --git a/src/app.py b/src/app.py\n"
+        "--- a/src/app.py\n+++ b/src/app.py\n"
+        "@@ -1 +1,2 @@\n-old\n+new\n+extra\n"
+    )
+    results = collect_bugsinpy(tmp_path)
+    assert results[0]["historical_fix_patch_git_features"]["la"] == 2
+    assert results[0]["historical_fix_patch_git_features"]["nfiles"] == 1
+    assert results[0]["impact_label"] is None
+    assert summarize(results, [])["sources"]["BugsInPy"]["cases_with_historical_fix_patch"] == 1

@@ -17,6 +17,8 @@ import re
 
 import requests
 
+from patch_docket.features import parse_patch
+
 
 BUGSINPY_PIN = "11c5f1eea954a42132cfd06bf257766a7963e0fd"
 BUGSJS_PIN = "7abbad3e4df12cd5294110bb5db11b7d5bc758a6"
@@ -55,9 +57,15 @@ def collect_bugsinpy(root: Path) -> list[dict]:
                 "note": "No verified commit-SHA pair in metadata",
             })
             continue
+        patch_file = path.parent / "bug_patch.txt"
+        # Independently curated fix patch; recorded as historical evidence,
+        # not a staged-code input or learned graph-impact label.
+        fix_stats = (parse_patch(patch_file.read_text(encoding="utf-8", errors="replace"))
+                     if patch_file.is_file() else None)
         records.append({
             "dataset": "BugsInPy", "project": path.parts[-4],
             "case_id": path.parent.name,
+            "historical_fix_patch_git_features": fix_stats,
             "buggy_commit": buggy, "fixed_commit": fixed,
             "abbreviated_sha": len(buggy) < 40 or len(fixed) < 40,
             "python_version": fields.get("python_version"),
@@ -124,6 +132,7 @@ def summarize(bugsinpy: list[dict], bugsjs: list[dict]) -> dict:
                 "metadata_records": len(bugsinpy),
                 "valid_buggy_fixed_sha_pairs": len(valid_py),
                 "fully_qualified_sha_pairs": sum(not r["abbreviated_sha"] for r in valid_py),
+                "cases_with_historical_fix_patch": sum(r["historical_fix_patch_git_features"] is not None for r in valid_py),
                 "abbreviated_sha_cases_need_resolution": sum(r["abbreviated_sha"] for r in valid_py),
                 "projects": len({r["project"] for r in bugsinpy}),
             },
@@ -144,6 +153,7 @@ def summarize(bugsinpy: list[dict], bugsjs: list[dict]) -> dict:
             "Abbreviated BugsInPy commit IDs require explicit expansion against source Git history before checkout.",
             "BugsJS failed-test counts were published by the dataset authors, not newly executed.",
             "No causal graph edges or impacted file labels are inferred from this metadata.",
+            "BugsInPy fix-patch file statistics describe a past repair, not prediction-time Git changes.",
             "No model metrics or graph impact precision/recall are computed from this registry.",
         ],
     }
