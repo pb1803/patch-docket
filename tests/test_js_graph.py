@@ -89,3 +89,21 @@ def test_js_implementation_change():
     a = parse("src/a.js", "export function calc(x) { return x + 1; }\n")
     b = parse("src/a.js", "export function calc(x) { return x + 2; }\n")
     assert compare(a, b)[0]["kind"] == "implementation_changed"
+
+
+
+def test_shadowed_named_import_parameter_not_a_dependency():
+    core = parse("src/core.ts", "export function check(token: string) { return !!token; }\n")
+    app = parse("src/app.ts",
+                "import { check } from './core';\n"
+                "export function handler(check: (token: string) => boolean) {\n"
+                "  return check('local');\n}\n")
+    graph = build_graph({core.path: core, app.path: app}, "index")
+    assert not any(e.kind == "calls" and e.target == "src/core.ts::check"
+                   for e in graph)
+
+
+def test_top_level_config_change_in_js_is_reported():
+    before = parse("src/config.js", "export const RETRIES = 2;\n")
+    after = parse("src/config.js", "export const RETRIES = 4;\n")
+    assert any(x["kind"] == "module_code_changed" for x in compare(before, after))
