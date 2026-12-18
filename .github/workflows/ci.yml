@@ -41,5 +41,7 @@ jobs:
           node-version: "22"
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
+      - name: Run dashboard interaction and report-contract tests
+        run: npm run test
       - name: TypeScript check and Vite build
         run: npm run build
