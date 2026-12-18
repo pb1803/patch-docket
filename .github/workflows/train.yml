@@ -28,7 +28,7 @@ jobs:
       - name: Install training requirements
         run: python -m pip install --upgrade pip && python -m pip install -e .
       - name: Download licensed public dataset
-        run: python -m patch_docket.data --output data/raw/commits.parquet
+        run: python -m patch_docket.data --output data/raw/commits.parquet --expected-sha256 0463ed5ee01ec3b5ba68a986f37fbaaa9fe14ad5c818ace7778b6585e7b1e80d
       - name: Audit schema and labels
         run: python -m patch_docket.audit --data data/raw/commits.parquet --output artifacts/dataset_audit.json
       - name: Train and evaluate on held-out repositories
