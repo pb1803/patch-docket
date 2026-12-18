@@ -1,0 +1,57 @@
+name: Opt-in PR impact report
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  analyze:
+    # Explicit opt-in by applying the patch-docket label to a PR.
+    if: contains(github.event.pull_request.labels.*.name, 'patch-docket')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout trusted base revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install analysis package from trusted base
+        run: python -m pip install -e .
+      - name: Fetch PR objects and stage diff without executing PR code
+        shell: bash
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/pull/$PR_NUMBER/head
+          FETCHED=$(git rev-parse FETCH_HEAD)
+          if [ "$FETCHED" != "$PR_HEAD_SHA" ]; then
+            echo "PR revision mismatch" >&2
+            exit 1
+          fi
+          git diff --binary --find-renames "$BASE_SHA" "$FETCHED" | git apply --cached --binary -
+      - name: Analyze staged PR changes, read-only
+        run: |
+          mkdir -p artifacts
+          python -m patch_docket.cli scan --repo . --format json --no-graph --output artifacts/pr-impact.json > /dev/null
+      - name: Upload the user-requested report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-impact-${{ github.event.pull_request.number }}
+          path: artifacts/pr-impact.json
+          retention-days: 14
+          if-no-files-found: error
+
+# This workflow never posts PR comments, executes PR tests, merges, or changes labels.
+# Success means a static report was produced, not proof of a bug-free PR.
