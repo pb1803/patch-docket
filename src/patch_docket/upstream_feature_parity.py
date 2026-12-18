@@ -13,7 +13,7 @@ import subprocess
 
 from patch_docket.features import FEATURE_COLUMNS, parse_patch
 from patch_docket.gitio import root
-from patch_docket.train import load_dataset
+import pandas as pd
 
 
 def _git(repo: Path, *args: str) -> tuple[int, bytes]:
@@ -29,8 +29,10 @@ def compare(dataset: Path, repo: Path, dataset_repo: str,
     if not 1 <= sample <= 500:
         raise ValueError("sample must be 1..500")
     root_path = root(repo)
-    data = load_dataset(dataset)
-    matches = data.loc[data["repo"] == dataset_repo].sort_values("sha")
+    # A parity audit can target one source repo; training's seven-repository
+    # minimum must not reject a focused single-repository feature test.
+    data = pd.read_parquet(dataset, columns=["repo", "sha", *FEATURE_COLUMNS])
+    matches = data.loc[data["repo"] == dataset_repo].dropna().sort_values("sha")
     if matches.empty:
         raise ValueError(f"Source dataset has no records for {dataset_repo}")
     # Evenly choose positions without replacement using a deterministic index.
