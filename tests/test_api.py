@@ -98,3 +98,13 @@ def test_model_requires_explicit_user_trust(client, project):
     })
     assert result.status_code == 400
     assert "explicitly trust" in result.json()["detail"]
+
+
+
+def test_reject_dns_rebinding_host_for_local_json_api(client):
+    response = client.get("/api/health", headers={"Host": "external.example"})
+    assert response.status_code == 403
+
+
+def test_normal_testclient_host_still_allowed(client):
+    assert client.get("/api/health").status_code == 200

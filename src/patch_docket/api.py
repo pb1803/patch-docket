@@ -31,6 +31,7 @@ ALLOWED_ORIGINS = (
 _scan_slots = BoundedSemaphore(value=2)
 _demo_root = Path(tempfile.gettempdir())
 _demo_sessions: dict[str, Path] = {}
+_MAX_DEMO_SESSIONS = 8
 
 
 class ScanRequest(BaseModel):
@@ -90,6 +91,13 @@ async def require_local_browser_origin(request: Request, call_next):
     # CORS alone does not protect server mutations from untrusted browser
     # origins. Reject disallowed origins before the scan is run.
     origin = request.headers.get("origin")
+    # Defend localhost JSON endpoints against DNS rebinding via an external
+    # hostname. Starlette TestClient uses testserver during integration tests.
+    host = request.headers.get("host", "").split(":", 1)[0].lower()
+    if host not in {"localhost", "127.0.0.1", "testserver"}:
+        return __import__("fastapi").responses.JSONResponse(
+            status_code=403, content={"detail": "Localhost access only"}
+        )
     if origin is not None and origin not in ALLOWED_ORIGINS:
         return __import__("fastapi").responses.JSONResponse(
             status_code=403,
@@ -137,6 +145,8 @@ class DemoFixRequest(BaseModel):
 @app.post("/api/demo/prepare")
 def demo_prepare() -> dict:
     """User-initiated demo; creates an isolated temp Git repo, no code execution."""
+    if len(_demo_sessions) >= _MAX_DEMO_SESSIONS:
+        raise HTTPException(status_code=429, detail="Demo session limit reached; restart the local API to reset.")
     token = secrets.token_urlsafe(24)
     folder = _demo_root / ("patch-docket-demo-" + secrets.token_hex(8))
     try:

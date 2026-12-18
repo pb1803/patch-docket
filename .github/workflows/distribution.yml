@@ -3,8 +3,14 @@ name: Patch Docket distribution and clean-install smoke test
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags:
       - "v*"
+    paths:
+      - "pyproject.toml"
+      - "src/patch_docket/**"
+      - "web/**"
+      - ".github/workflows/distribution.yml"
 
 permissions:
   contents: read
