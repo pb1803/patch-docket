@@ -159,3 +159,8 @@ Read [Phase 3 measured results](docs/PHASE3_RESULTS_2026-12-18.md): 66 green tes
 [Capability matrix, Phase 3 evidence and research limitations](docs/STACK_SUPPORT_AND_PHASE3.md).
 
 The training workflow optionally compares Random Forest with the existing histogram gradient boosting, logistic, and dummy baselines, always selecting against the validation split only. The public-source benchmark generates an **unlabeled independent review queue**, not fabricated impact scores.
+
+
+### Phase 3: published real bug and upstream feature evaluation
+
+[Read the full measured Phase 3 evidence and limitations](docs/PHASE3_HISTORICAL_VALIDATION.md). We registered 954 published historical real-bug records (BugsInPy Python and BugsJS JavaScript), statically replayed 39 independent historical Python fix patches (3/16 FastAPI, 22/23 Black cases had a published revealing test suggested), and matched all seven Git feature fields to the publisher's actual historical values on 40 Go commits. These results are NOT general-purpose failure precision. Detailed symbol-level analysis is still Python-only, although Git change scanning works across technology stacks.

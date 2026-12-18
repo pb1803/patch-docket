@@ -100,3 +100,12 @@
 - Added optional Random Forest estimator, compared on validation before selecting and evaluating the held-out repository test.
 - Added source-inspected, SHA-pinned stratified **unlabeled** review queue generator; no human annotations invented.
 - Research gaps remain independently reviewed impact labels, actual observed bugs, complete publisher feature parity and true incremental graph/RSS profiling.
+
+
+## 2026-12-18: Phase 3 extended research implementation
+- Established independent BugsInPy/BugsJS metadata corpus (954 historical bug records), separate from the SZZ risk-training dataset.
+- Replayed 16 FastAPI historical fixes and 23 Black historical fixes, checking recommended tests against independent published revealing filenames. Results 3/16 and 22/23 cases with any published test suggested; zero public tests executed.
+- Repaired Windows Git patch newline handling by using exact raw diff bytes, and made historical multi-test reporting avoid treating semicolon-separated tests as one filename.
+- Added real historical Go commit feature parity against publisher parquet: first 23/40 matched all seven fields; aligned nested directory counts, Go test suffixes, dotfile types, shell test naming; final 40/40 commits (280/280 fields) matched.
+- Frozen source training SHA256 and ran Random Forest comparison on the fixed repository-disjoint validation split; histogram gradient boosting remained selected.
+- Phase 3 engineering/evaluation implemented, but independent external impact labels and observed failure reproduction remain open. See docs/PHASE3_HISTORICAL_VALIDATION.md.

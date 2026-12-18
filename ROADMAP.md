@@ -29,16 +29,21 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Verified the pinned public audit: 17/17 preselected positive and 4/4 negative sites; 5/5 synthetic index-only caller probes.
 - [x] Produce SHA-pinned, stratified, unlabeled review packets for double human annotation.
 - [ ] Obtain independently reviewed, representative real-source labels for defensible graph precision/recall.
-- [ ] Confirm downstream *observed* impact (tests, actual symptoms) in a reviewed corpus; no fabricated labels.
+- [x] Catalog 501 BugsInPy and 453 BugsJS independent published historical bug records.
+- [x] Replay 39 historical Python bugfixes and compare recommendations against published revealing tests, reporting every miss.
+- [ ] Reproduce observed public runtime test failures and verify real downstream impact separately from static test-path suggestions.
 - [x] Profile the 9 PR-comparable fields from 45 **unlabeled merged PRs** against the historical commit training distribution; exclude unavailable `hunks`.
 - [x] Check all seven staged diff features against independent Git numstat in mixed-language fixture repositories.
-- [ ] Validate semantics against the upstream data publisher's extraction on matched real commits.
+- [x] Verify seven features against published source-record values for 40 actual AdGuardHome Go commits: 280/280 feature comparisons exact after extractor fixes.
+- [ ] Expand this exact record-parity test to more language ecosystems and projects.
 - [x] Repo-disjoint model subgroup evaluation for 8 unseen test repositories, including calibration/ECE and test-versus-train feature shift.
 - [x] Measure full graph scan wall time and peak traced Python allocations for three pinned public projects.
 - [x] Reuse unchanged Python AST parses by `(path, Git object SHA)` on HEAD and index.
 - [ ] Evaluate true incremental graph recalculation and peak process RSS at large-repo scale.
 - [x] Mark mixed-stack Git vs Python-only symbol support explicitly in JSON reports.
-- [ ] Establish evidence-based thresholds for confidence and impact ranking; no pseudo ML impact targets.
+- [x] Compare Random Forest on the same fixed validation split (Histogram Gradient Boosting remains chosen).
+- [x] Pin the historical SZZ dataset Parquet by SHA256 before training.
+- [ ] Validate impact ranking thresholds on independently adjudicated actual impact data.
 
 ## Phase 4 — API and light-theme visual application — NOT STARTED
 - [ ] FastAPI local backend for read-only staged scan and graph report.
@@ -69,3 +74,15 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [ ] Obtain independent-reviewed and representative real-world downstream impact ground truth. This is the remaining evidence threshold before claiming graph impact precision/recall.
 
 See [the latest measured Phase 3 results](docs/PHASE3_RESULTS_2026-12-18.md).
+
+
+### Phase 3 measured outcome (2026-12-18)
+- [x] 954 independent published real-bug metadata records (Python + JavaScript).
+- [x] 39 historical Python bugfixes replayed in disposable Git indexes: FastAPI 3/16 and Black 22/23 cases with at least one published test suggested.
+- [x] All seven Git features matched publisher source-record values on 40/40 sampled real Go commits, after fixing domain inconsistencies.
+- [x] Windows and Linux integration tests, synthetic observed failure/repair and multi-stack metadata checks.
+- [ ] Independent double-reviewed source-reference and downstream-impact gold truth remains unavailable.
+- [ ] External buggy/fixed tests have not been executed; historical fix-patch test-path coverage is NOT real breakage prediction.
+- [ ] Incremental graph recomputation, process RSS, and cross-language symbol-level parsers remain future engineering work.
+
+**Status:** Phase 3 evaluation framework implemented and real-source measurements reported; independent external impact validity is not yet established. Do not claim production precision.
