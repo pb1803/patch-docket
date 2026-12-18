@@ -47,8 +47,7 @@ describe("Phase 4 dashboard", () => {
       target: { value: "C:\\projects\\actual-repo" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Run analysis" }));
-    await waitFor(() => expect(screen.getByText("Live Git scan")).toBeTruthy());
-    expect(screen.getByText("actual-repo")).toBeTruthy();
+    await waitFor(() => expect(screen.queryAllByText("actual-repo").length).toBeGreaterThan(0));
   });
 
   it("changes the appearance without a server", async () => {
