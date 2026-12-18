@@ -59,3 +59,27 @@ def test_test_directory_helpers_are_not_runnable_tests():
     assert not is_runnable_test_file("tests/conftest.py")
     assert is_runnable_test_file("tests/test_api.py")
     assert is_runnable_test_file("web/calculate.spec.ts")
+
+
+
+def test_historical_feature_semantics_go_tests_nested_dirs_and_dotfiles():
+    from patch_docket.features import is_test_file, file_extension, parse_patch
+    assert is_test_file("internal/net/net_test.go")
+    assert is_test_file("internal/auth/auth_internal_test.go")
+    assert file_extension(".gitignore") == ".gitignore"
+    assert file_extension("Makefile") == "[no-extension]"
+    sample = (
+        "diff --git a/internal/a/config.go b/internal/a/config.go\n"
+        "--- a/internal/a/config.go\n+++ b/internal/a/config.go\n"
+        "@@ -1 +1 @@\n-old\n+new\n"
+        "diff --git a/internal/b/config_test.go b/internal/b/config_test.go\n"
+        "--- a/internal/b/config_test.go\n+++ b/internal/b/config_test.go\n"
+        "@@ -1 +1 @@\n-old\n+new\n"
+        "diff --git a/.gitignore b/.gitignore\n"
+        "--- a/.gitignore\n+++ b/.gitignore\n"
+        "@@ -1 +1 @@\n-old\n+new\n"
+    )
+    result = parse_patch(sample)
+    assert result["ndirs"] == 3  # internal/a, internal/b, root
+    assert result["nexts"] == 2  # .go and named dotfile
+    assert result["test_ratio"] == 1/3

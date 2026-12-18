@@ -24,7 +24,7 @@ def is_test_file(path: str) -> bool:
     return bool(
         TEST_SEGMENT.search(path)
         or basename.startswith("test_")
-        or basename.endswith(("_test.py", ".test.js", ".spec.js", ".test.ts", ".spec.ts"))
+        or basename.endswith(("_test.py", "_test.go", ".test.js", ".spec.js", ".test.ts", ".spec.ts"))
     )
 
 
@@ -42,6 +42,18 @@ def is_runnable_test_file(path: str) -> bool:
         or base.endswith((".test.js", ".spec.js", ".test.ts", ".spec.ts",
                           ".test.tsx", ".spec.tsx", ".test.jsx", ".spec.jsx"))
     )
+
+
+def file_extension(path: str) -> str:
+    """Preserve dotfile names as distinct extension categories.
+
+    PurePosixPath('.gitignore').suffix is '', but the historical corpus
+    distinguishes a named dotfile from extensionless 'Makefile'.
+    """
+    name = PurePosixPath(path).name.lower()
+    if name.startswith(".") and name.count(".") == 1:
+        return name
+    return PurePosixPath(path).suffix.lower() or "[no-extension]"
 
 
 def parse_patch(patch: str) -> dict[str, float]:
@@ -69,8 +81,8 @@ def parse_patch(patch: str) -> dict[str, float]:
             deleted += 1
 
     paths = sorted(set(files))
-    dirs = {(p.split("/", 1)[0] if "/" in p else ".") for p in paths}
-    exts = {PurePosixPath(p).suffix.lower() or "[no-extension]" for p in paths}
+    dirs = {str(PurePosixPath(p).parent) for p in paths}
+    exts = {file_extension(p) for p in paths}
     return {
         "nfiles": float(len(paths)),
         "la": float(added),

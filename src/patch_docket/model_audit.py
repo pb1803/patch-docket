@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from patch_docket.features import (
-    MODEL_FEATURE_COLUMNS, is_test_file,
+    MODEL_FEATURE_COLUMNS, file_extension, is_test_file,
 )
 from patch_docket.train import grouped_split, load_dataset, matrix, metrics
 
@@ -106,8 +106,8 @@ def pr_metadata_features(path: Path) -> tuple[pd.DataFrame, dict]:
             churn = la + ld
             row = {
                 "nfiles": float(nfiles), "la": float(la), "ld": float(ld),
-                "ndirs": float(len({p.split("/", 1)[0] if "/" in p else "." for p in paths})),
-                "nexts": float(len({PurePosixPath(p).suffix.lower() or "[no-extension]" for p in paths})),
+                "ndirs": float(len({str(PurePosixPath(p).parent) for p in paths})),
+                "nexts": float(len({file_extension(p) for p in paths})),
                 "test_ratio": sum(is_test_file(p) for p in paths) / nfiles,
                 "churn": float(churn),
                 "add_ratio": la / churn if churn else 0.0,

@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path, PurePosixPath
 
-from patch_docket.features import FEATURE_COLUMNS, is_test_file, parse_patch
+from patch_docket.features import FEATURE_COLUMNS, file_extension, is_test_file, parse_patch
 from patch_docket.gitio import git, root
 
 
@@ -49,8 +49,8 @@ def validate(path: str | Path) -> dict:
     patch = git(repository, "diff", *flags, "--unified=0").decode("utf-8", "replace")
     entries = _entries(git(repository, "diff", *flags, "--numstat", "-z"))
     paths = sorted({p for p, _a, _d in entries})
-    dirs = {p.split("/", 1)[0] if "/" in p else "." for p in paths}
-    extensions = {PurePosixPath(p).suffix.lower() or "[no-extension]" for p in paths}
+    dirs = {str(PurePosixPath(p).parent) for p in paths}
+    extensions = {file_extension(p) for p in paths}
     # An independently counted hunk still comes from Git's unified patch,
     # while file and line counts come from a different machine-readable format.
     hunks = sum(
