@@ -26,11 +26,13 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Repeatable source-inspected annotation harness, with evidence lines and source-SHA checks.
 - [x] Index-only synthetic contract-change probes with guaranteed index restoration.
 - [x] Optional peak Python allocation profiling in a separate instrumented scan.
-- [ ] Confirm source-inspected callsite annotation results and probes on pinned public CI checkouts.
+- [x] Verified the pinned public audit: 17/17 preselected positive and 4/4 negative sites; 5/5 synthetic index-only caller probes.
 - [ ] Obtain independently reviewed, representative real-source labels with negatives for a defensible real-world graph precision/recall estimate.
 - [ ] Confirm downstream *observed* impact (tests, actual symptoms) in a reviewed corpus; no fabricated labels.
-- [ ] Test equivalence/feature-domain shift of seven training features with original upstream computation.
-- [ ] Repository-by-repository model subgroup error/calibration and generalization audit.
+- [x] Profile the 9 PR-comparable fields from 45 **unlabeled merged PRs** against the historical commit training distribution; exclude unavailable `hunks`.
+- [ ] Test equivalence of all seven training features with original upstream extraction using matched public Git commits.
+- [x] Repo-disjoint model subgroup evaluation for 8 unseen test repositories, including calibration/ECE and test-versus-train feature shift.
+- [x] Measure full graph scan wall time and peak traced Python allocations for three pinned public projects.
 - [ ] Evaluate incremental graph scanning and peak process RSS at larger project scale.
 - [ ] Establish evidence-based thresholds for confidence and impact ranking; no pseudo ML impact targets.
 
@@ -54,3 +56,12 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - SZZ heuristic labels are not observed CI failure labels, and they must not train impact ranking without independently labeled impact examples.
 - 14 handcrafted fixtures and selected public callsites cannot justify global precision/recall claims.
 - Store benchmark artifacts by run, pin public source commits, never commit large dataset or pickle model binaries.
+
+
+### Latest completed engineering verification (2026-12-18)
+- [x] **66 unit/integration tests passed on Linux and Windows** in [CI run 50230213596](https://github.com/pb1803/patch-docket/actions/runs/50230213596).
+- [x] [Public audit run 50230213587](https://github.com/pb1803/patch-docket/actions/runs/50230213587): 17/17 selected source references and 4/4 selected negative sites; 5/5 synthetic staged-only callsite propagation checks.
+- [x] [Model audit run 50230213646](https://github.com/pb1803/patch-docket/actions/runs/50230213646): 8 held-out repositories, 40,646 test commits, 45 unlabeled PR comparison cases, preserving the SZZ label caveat.
+- [ ] Obtain independent-reviewed and representative real-world downstream impact ground truth. This is the remaining evidence threshold before claiming graph impact precision/recall.
+
+See [the latest measured Phase 3 results](docs/PHASE3_RESULTS_2026-12-18.md).

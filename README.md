@@ -146,3 +146,7 @@ The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 an
 ### Model subgroup audit
 
 The training workflow now additionally exports `model_subgroups_and_feature_shift.json` with held-out-repository metrics, reliability bins, and (when GitHub PR metadata is available) a **partial, unlabeled** domain-shift comparison. Missing PR hunk counts are not guessed. See [model subgroup audit](docs/MODEL_SUBGROUP_AUDIT.md).
+
+### Latest verified Phase 3 results
+
+Read [Phase 3 measured results](docs/PHASE3_RESULTS_2026-12-18.md): 66 green tests on both platforms, pinned public code reference and reversible staged-index audit, full-graph timing/memory figures, and separate held-out SZZ subgroup/PR-feature-shift diagnostics. The actual real-world change-impact precision/recall assessment remains open.

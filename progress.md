@@ -83,3 +83,11 @@
 - Added optionally measured peak Python allocations via separately instrumented complete graph scan, without contaminating the earlier uninstrumented time estimates.
 - CI workflow now stores four artifacts for the baseline, audited callsites, synthetic changed-index propagation and memory/performance.
 - Pending actual workflow results and independent external impact-label review. Dataset-to-Git feature-shift and per-repo SZZ calibration remain future research.
+
+
+## 2026-12-18: Phase 3 audits verified
+- Run 50230213596: **66/66 tests pass on Linux and 66/66 on Windows**.
+- Run 50230213587: exact-SHA pinned Flask, pytest and FastAPI public audit succeeds: 17/17 selected positive references, 4/4 selected negative sites; 5/5 synthetic staged-index callsite diagnostics. Revised the probe to account for source line shifts without changing the actual static results.
+- Measured full clean-index graph runtime and separately instrumented Python allocation peaks: Flask 0.3654 s / 8.526 MiB; pytest 1.8737 s / 36.811 MiB; FastAPI 3.4722 s / 32.978 MiB.
+- Run 50230213646: retraining and subgroup audit succeeds over 8 held-out repositories (40,646 SZZ-heuristic samples); partial PR domain shift with 45 explicitly unlabeled cases; no hunk count fabrication or PR scoring.
+- A permanent five-phase checklist is maintained in `ROADMAP.md`; Phase 3 remains **in progress**, pending independently reviewed actual impact data, upstream extraction parity and incremental/large-repo system profiling.
