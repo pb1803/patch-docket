@@ -67,7 +67,7 @@ def compare(dataset: Path, repo: Path, dataset_repo: str,
             ids[1], ids[0]
         )
         changed_paths = (
-            [p.decode("utf-8", "replace") for p in paths_data.split(b"\\0") if p]
+            [p.decode("utf-8", "replace") for p in paths_data.split(bytes([0])) if p]
             if name_status == 0 else []
         )
         expected = {k: float(row[k]) for k in FEATURE_COLUMNS}
