@@ -42,6 +42,8 @@ def probe(path: Path, spec: dict) -> dict:
     original = git(repo, "show", ":" + spec["path"]).decode("utf-8")
     if original.count(spec["old"]) != 1:
         raise ValueError("Probe declaration is not unique at pinned SHA")
+    anchor_line = original[:original.index(spec["old"])].count("\n") + 1
+    added_lines = (spec["replacement"].count("\n") - spec["old"].count("\n"))
     updated = original.replace(spec["old"], spec["replacement"], 1)
     saved = _run(repo, "hash-object", "-w", "--stdin", data=updated.encode("utf-8"))
     if saved.returncode:
@@ -56,12 +58,22 @@ def probe(path: Path, spec: dict) -> dict:
         result = analyze(repo, max_hops=5, include_graph=False)
         mismatches = result["possible_call_mismatches"]
         found = {(m["caller"], m["line"], m["target"]) for m in mismatches}
-        selected = [{
-            "caller": expected["caller"],
-            "line": expected["line"],
-            "target": spec["target"],
-            "found": (expected["caller"], expected["line"], spec["target"]) in found
-        } for expected in spec["expected_callers"]]
+        selected = []
+        for expected in spec["expected_callers"]:
+            # Catalog records original HEAD line positions. A multiline
+            # staged signature edit shifts callers later in that *same file*.
+            # Index diagnostics correctly refer to the revised source line.
+            index_line = expected["line"]
+            if (expected["caller"].split("::", 1)[0] == spec["path"]
+                    and expected["line"] > anchor_line):
+                index_line += added_lines
+            selected.append({
+                "caller": expected["caller"],
+                "line_at_head": expected["line"],
+                "line_in_staged_index": index_line,
+                "target": spec["target"],
+                "found": (expected["caller"], index_line, spec["target"]) in found,
+            })
         return {
             "repository": spec["slug"], "source_sha": sha, "change_kind": "index_only",
             "modified_declaration": spec["target"],
@@ -69,6 +81,11 @@ def probe(path: Path, spec: dict) -> dict:
             "found_selected_callsite_checks": sum(e["found"] for e in selected),
             "selected_callsite_count": len(selected),
             "reported_mismatch_count": len(mismatches),
+            "reported_mismatch_sites": [
+                {"caller": m["caller"], "line": m["line"],
+                 "target": m["target"], "issue": m["issue"]}
+                for m in mismatches
+            ],
             "report_summary": result["summary"],
             "warnings": result["warnings"],
             "interpretation": (

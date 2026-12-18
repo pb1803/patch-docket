@@ -8,6 +8,7 @@ on:
       - "src/patch_docket/data.py"
       - "src/patch_docket/features.py"
       - "src/patch_docket/train.py"
+      - "src/patch_docket/model_audit.py"
       - "src/patch_docket/audit.py"
       - "pyproject.toml"
       - ".github/workflows/train.yml"
@@ -32,6 +33,25 @@ jobs:
         run: python -m patch_docket.audit --data data/raw/commits.parquet --output artifacts/dataset_audit.json
       - name: Train and evaluate on held-out repositories
         run: python -m patch_docket.train --data data/raw/commits.parquet --output artifacts
+      - name: Collect small unlabeled public PR metadata comparison sample
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m patch_docket.collect_prs --output data/candidates/impact_pr_candidates.jsonl --per-repo 15
+      - name: Evaluate held-out repository subgroups and available PR feature shift
+        shell: bash
+        run: |
+          PR_ARG=()
+          if [ -s data/candidates/impact_pr_candidates.jsonl ]; then
+            PR_ARG=(--pr-candidates data/candidates/impact_pr_candidates.jsonl)
+          fi
+          python -m patch_docket.model_audit \
+            --data data/raw/commits.parquet \
+            --model artifacts/risk_model.joblib \
+            --metrics artifacts/metrics.json \
+            --output artifacts/model_subgroups_and_feature_shift.json \
+            "${PR_ARG[@]}"
       - name: Store package versions
         run: python -m pip freeze > artifacts/requirements-lock.txt
       - name: Save models and reproducibility metadata

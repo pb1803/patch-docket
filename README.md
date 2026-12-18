@@ -141,3 +141,8 @@ For public benchmark artifacts go to **Actions → Public Python graph performan
 ## Full five-phase checklist
 
 The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 and 2 are complete; Phase 3 is active; Phases 4 and 5 remain upcoming. The source-inspected Phase 3 audit and synthetic staged experiments are documented in [docs/PUBLIC_SOURCE_AUDIT.md](docs/PUBLIC_SOURCE_AUDIT.md).
+
+
+### Model subgroup audit
+
+The training workflow now additionally exports `model_subgroups_and_feature_shift.json` with held-out-repository metrics, reliability bins, and (when GitHub PR metadata is available) a **partial, unlabeled** domain-shift comparison. Missing PR hunk counts are not guessed. See [model subgroup audit](docs/MODEL_SUBGROUP_AUDIT.md).
