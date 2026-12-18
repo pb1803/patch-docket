@@ -30,10 +30,12 @@ def split_published_tests(value: str) -> list[str]:
     return [path.strip() for path in value.split(";") if path.strip()]
 
 
-def run(repo: Path, dataset: Path, limit: int = 50) -> dict:
+def run(repo: Path, dataset: Path, limit: int = 50, project: str = "fastapi") -> dict:
     if not 1 <= limit <= 500:
         raise ValueError("limit must be 1..500")
-    if not (dataset / "projects" / "fastapi" / "bugs").is_dir():
+    if project not in {"fastapi", "black"}:
+        raise ValueError("Historical corpus project must be fastapi or black")
+    if not (dataset / "projects" / project / "bugs").is_dir():
         raise ValueError("Expected independently published BugsInPy metadata")
     # Requiring this marker prevents accidental modifications of the user's
     # normal repository; this is an intentionally disposable Git checkout.
@@ -48,7 +50,7 @@ def run(repo: Path, dataset: Path, limit: int = 50) -> dict:
     original_checkout_sha = _git(repo, "rev-parse", "HEAD")
     results = []
     cases = sorted(
-        (dataset / "projects" / "fastapi" / "bugs").glob("*/bug.info"),
+        (dataset / "projects" / project / "bugs").glob("*/bug.info"),
         key=lambda p: int(p.parent.name)
     )[:limit]
     try:
@@ -56,7 +58,7 @@ def run(repo: Path, dataset: Path, limit: int = 50) -> dict:
             fields = _kv(info.read_text(encoding="utf-8"))
             buggy_sha = fields.get("buggy_commit_id", "")
             case_id = info.parent.name
-            record = {"project": "fastapi", "case_id": case_id,
+            record = {"project": project, "case_id": case_id,
                       "buggy_revision": buggy_sha,
                       "published_test": fields.get("test_file")}
             try:
@@ -95,7 +97,8 @@ def run(repo: Path, dataset: Path, limit: int = 50) -> dict:
     labeled_tests = sum(len(r["published_tests"]) for r in evaluated)
     hits = sum(len(r["matched_published_tests"]) for r in evaluated)
     return {
-        "source": "BugsInPy FastAPI published historical fixes",
+        "source": f"BugsInPy {project} published historical fixes",
+        "project": project,
         "attempted_cases": len(results),
         "evaluated_cases": len(evaluated),
         "not_evaluable_cases": len(results) - len(evaluated),
@@ -118,7 +121,7 @@ def run(repo: Path, dataset: Path, limit: int = 50) -> dict:
             "Patches were applied only to a disposable staged index and never executed.",
             "The test-path hit is a ranking coverage check, not confirmed test failure.",
             "Failures to apply historical patches are excluded with explicit reasons.",
-            "This is only one historical project: no global multi-language impact precision/recall claim.",
+            "This report concerns one historical project and does not establish global impact precision/recall.",
         ],
         "cases": results,
     }
@@ -130,9 +133,10 @@ def main(argv=None):
     p.add_argument("--bugsinpy", type=Path, required=True)
     p.add_argument("--limit", type=int, default=16)
     p.add_argument("--min-evaluated", type=int, default=1)
+    p.add_argument("--project", choices=("fastapi", "black"), default="fastapi")
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args(argv)
-    result = run(args.repo, args.bugsinpy, args.limit)
+    result = run(args.repo, args.bugsinpy, args.limit, args.project)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))

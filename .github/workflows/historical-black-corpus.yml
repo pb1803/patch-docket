@@ -1,0 +1,55 @@
+name: Historical BugsInPy Black test-target replay
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/real_bug_corpus.py"
+      - ".github/workflows/historical-black-corpus.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout published BugsInPy metadata
+        uses: actions/checkout@v4
+        with:
+          repository: soarsmu/BugsInPy
+          ref: 11c5f1eea954a42132cfd06bf257766a7963e0fd
+          path: external/bugsinpy
+          persist-credentials: false
+      - name: Checkout full Black history for recorded fixes
+        uses: actions/checkout@v4
+        with:
+          repository: psf/black
+          fetch-depth: 0
+          path: external/black-history
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analyzer (never run Black code)
+        run: python -m pip install -e .
+      - name: Replay published Black fixes in disposable Git index
+        run: |
+          touch external/black-history/.patch_docket_disposable_evaluation_checkout
+          python -m patch_docket.real_bug_corpus \
+            --repo external/black-history \
+            --bugsinpy external/bugsinpy \
+            --project black \
+            --limit 23 \
+            --min-evaluated 1 \
+            --output artifacts/black_historical_corpus.json
+      - name: Upload audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: black-real-historical-replay
+          path: artifacts/black_historical_corpus.json
+          retention-days: 30
+          if-no-files-found: error

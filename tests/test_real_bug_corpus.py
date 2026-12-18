@@ -21,3 +21,9 @@ def test_split_revealing_tests_does_not_count_two_tests_as_one():
         "tests/test_union_body.py;tests/test_union_inherited_body.py"
     ) == ["tests/test_union_body.py", "tests/test_union_inherited_body.py"]
     assert split_published_tests("single.py") == ["single.py"]
+
+
+
+def test_corpus_rejects_unapproved_project(tmp_path):
+    with pytest.raises(ValueError, match="fastapi or black"):
+        run(tmp_path, tmp_path, project="anything")
