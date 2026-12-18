@@ -8,12 +8,16 @@ from __future__ import annotations
 
 from pathlib import Path
 from threading import BoundedSemaphore
+import secrets
+import tempfile
+import subprocess
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 from patch_docket.cli import predict
+from patch_docket.demo import prepare as prepare_demo, fix as fix_demo
 from patch_docket.gitio import GitReadError, root
 from patch_docket.impact import analyze
 
@@ -25,6 +29,8 @@ ALLOWED_ORIGINS = (
     "http://127.0.0.1:4173",
 )
 _scan_slots = BoundedSemaphore(value=2)
+_demo_root = Path(tempfile.gettempdir())
+_demo_sessions: dict[str, Path] = {}
 
 
 class ScanRequest(BaseModel):
@@ -120,3 +126,52 @@ def scan(payload: ScanRequest) -> dict:
         raise HTTPException(status_code=422, detail=f"Cannot read repository: {exc}") from exc
     finally:
         _scan_slots.release()
+
+
+
+class DemoFixRequest(BaseModel):
+    demo_token: str = Field(min_length=16, max_length=128)
+
+
+@app.post("/api/demo/prepare")
+def demo_prepare() -> dict:
+    """User-initiated demo; creates an isolated temp Git repo, no code execution."""
+    token = secrets.token_urlsafe(24)
+    folder = _demo_root / ("patch-docket-demo-" + secrets.token_hex(8))
+    try:
+        report = prepare_demo(folder)
+    except (OSError, subprocess.CalledProcessError, ValueError, AssertionError) as exc:
+        raise HTTPException(status_code=500, detail=f"Could not prepare isolated demo: {exc}") from exc
+    _demo_sessions[token] = folder
+    return {
+        "demo_token": token,
+        "repository_path": str(folder),
+        "scenario": "intentional_argument_mismatch",
+        "report": report,
+        "message": (
+            "Real staged Git change in an independently created temporary repository. "
+            "The dashboard does not execute any tests."
+        ),
+    }
+
+
+@app.post("/api/demo/fix")
+def demo_repair(payload: DemoFixRequest) -> dict:
+    """Fix only a Git repository we created during this server session."""
+    folder = _demo_sessions.get(payload.demo_token)
+    if folder is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Demo session not found. Create a fresh demo after restarting the API.",
+        )
+    try:
+        report = fix_demo(folder, execute_test=False)
+    except (OSError, subprocess.CalledProcessError, ValueError, AssertionError) as exc:
+        raise HTTPException(status_code=409, detail=f"Demo cannot be fixed safely: {exc}") from exc
+    return {
+        "demo_token": payload.demo_token,
+        "repository_path": str(folder),
+        "scenario": "repaired_caller",
+        "report": report,
+        "message": "Only the controlled demo caller was changed and staged; no tests were executed.",
+    }
