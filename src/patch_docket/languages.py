@@ -36,8 +36,10 @@ def describe(path: str) -> dict:
     return {
         "path": path,
         "language": language,
-        "detail_level": "python_ast_symbols" if ext == ".py"
-                        else "git_diff_features_only",
+        "detail_level": ("python_ast_symbols" if ext == ".py"
+                         else "js_ts_ast_symbols" if ext in {
+                             ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"
+                         } else "git_diff_features_only"),
         "is_build_or_dependency_manifest": name.lower() in MANIFESTS,
     }
 
@@ -54,12 +56,15 @@ def coverage(changes: list[dict]) -> dict:
         "python_symbol_analyzer_files": sum(
             e["detail_level"] == "python_ast_symbols" for e in entries
         ),
+        "js_ts_symbol_analyzer_files": sum(
+            e["detail_level"] == "js_ts_ast_symbols" for e in entries
+        ),
         "git_diff_only_files": sum(
             e["detail_level"] == "git_diff_features_only" for e in entries
         ),
         "unique_language_labels": sorted({e["language"] for e in entries}),
         "notice": (
             "Language labels are file-extension classification, not AST support. "
-            "Git change statistics work across stacks; detailed symbol impact is Python-only."
+            "Git change statistics work across stacks. Python and JS/TS symbol analyzers are conservative; other languages are Git-only."
         ),
     }

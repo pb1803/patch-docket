@@ -131,10 +131,11 @@ def snapshot(path: str | Path) -> Snapshot:
     before = _base(repo)
     after = _index(repo)
     changes = _changes(repo)
-    paths = sorted({p for p in (set(before) | set(after)) if p.endswith(".py")})
+    from patch_docket.js_graph import supported as js_supported
+    paths = sorted({p for p in (set(before) | set(after)) if p.endswith(".py") or js_supported(p)})
     if len(paths) > FILE_LIMIT:
         raise GitReadError(
-            f"{len(paths)} Python files exceed the v0.2 safety cap of {FILE_LIMIT}; "
+            f"{len(paths)} analyzable files exceed safety cap of {FILE_LIMIT}; "
             "use a smaller repository or split monorepo analysis."
         )
     cache: dict[str, str | None] = {}
@@ -161,7 +162,7 @@ def snapshot(path: str | Path) -> Snapshot:
     # Parse only the staged/index snapshot for normal graph analysis. The
     # historical graph must include all HEAD modules to follow deleted symbols.
     old_sources = {p: src for p, oid in before.items()
-                   if p.endswith(".py") and (src := read(oid, p)) is not None}
+                   if (p.endswith(".py") or js_supported(p)) and (src := read(oid, p)) is not None}
     new_sources = {p: src for p, oid in after.items()
-                   if p.endswith(".py") and (src := read(oid, p)) is not None}
+                   if (p.endswith(".py") or js_supported(p)) and (src := read(oid, p)) is not None}
     return Snapshot(repo, before, after, changes, old_sources, new_sources, skipped)
