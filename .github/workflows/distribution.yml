@@ -1,0 +1,61 @@
+name: Patch Docket distribution and clean-install smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  distribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Python source and wheel distributions
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - name: Verify wheel installs in an independent environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/patch-docket-clean
+          WHEEL=$(ls dist/*.whl | head -n1)
+          /tmp/patch-docket-clean/bin/python -m pip install "$WHEEL[web,languages]"
+          /tmp/patch-docket-clean/bin/patch-docket --version
+          /tmp/patch-docket-clean/bin/python -c "from patch_docket.js_graph import parse; p=parse('demo.ts', 'export function ok(value: string) { return value; }'); assert 'ok' in p.symbols, p.error"
+          /tmp/patch-docket-clean/bin/python -c "from patch_docket.api import app; assert app.version == '0.5.0'"
+      - name: Build release frontend bundle
+        working-directory: web
+        run: |
+          npm install --no-audit --no-fund
+          npm run test
+          npm run build
+      - name: Package immutable web assets
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          tar -czf artifacts/patch-docket-web-v0.5.0.tar.gz -C web/dist .
+      - name: Preserve installable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-docket-v0.5.0-distribution
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            artifacts/patch-docket-web-v0.5.0.tar.gz
+          retention-days: 30
+          if-no-files-found: error
+
+# An opt-in Actions run provides artifacts for inspection.
+# No GitHub Release is published automatically from an untested tag.
