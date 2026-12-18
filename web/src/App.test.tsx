@@ -57,3 +57,41 @@ describe("Phase 4 dashboard", () => {
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe("dark"));
   });
 });
+
+
+describe("Real Git demo controls", () => {
+  it("prepares staged demo through local API and scans the repaired state", async () => {
+    const demoToken = "demo-session-token";
+    const realReport = { ...sampleReport, repository: "patch-docket-demo", staged_files: 1 };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url === "/api/health") return { ok: true };
+      if (url === "/api/demo/prepare") return {
+        ok: true, json: async () => ({
+          demo_token: demoToken,
+          repository_path: "C:\\temp\\patch-docket-demo",
+          scenario: "intentional_argument_mismatch",
+          report: realReport,
+        }),
+      };
+      if (url === "/api/demo/fix") return {
+        ok: true, json: async () => ({
+          demo_token: demoToken,
+          repository_path: "C:\\temp\\patch-docket-demo",
+          scenario: "repaired_caller",
+          report: {
+            ...realReport, staged_files: 2,
+            possible_call_mismatches: [],
+            summary: { ...realReport.summary, staged_files: 2, possible_call_mismatches: 0 },
+          },
+        }),
+      };
+      throw new Error("Unexpected API request");
+    }));
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Generate real test project" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Apply fix & rescan" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Apply fix & rescan" }));
+    await waitFor(() => expect(screen.getByText("Repair scanned")).toBeTruthy());
+    expect(screen.queryByText("Previewing sample data.")).toBeNull();
+  });
+});

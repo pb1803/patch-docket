@@ -88,6 +88,9 @@ export default function App() {
   const [trustModel, setTrustModel] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+  const [demoToken, setDemoToken] = useState<string | null>(null);
+  const [demoStage, setDemoStage] = useState<"broken" | "fixed" | null>(null);
+  const [isPreparingDemo, setIsPreparingDemo] = useState(false);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -137,6 +140,45 @@ export default function App() {
       if (cause instanceof TypeError) setConnected(false);
     } finally {
       setIsScanning(false);
+    }
+  }
+
+  async function manageDemo(action: "prepare" | "fix") {
+    setError(null);
+    setIsPreparingDemo(true);
+    try {
+      const response = await fetch("/api/demo/" + action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(action === "fix" ? { demo_token: demoToken } : {}),
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok) {
+        const detail = typeof payload === "object" && payload !== null &&
+          "detail" in payload ? String((payload as { detail: unknown }).detail) : response.statusText;
+        throw new Error(detail);
+      }
+      if (typeof payload !== "object" || payload === null) {
+        throw new Error("Unexpected response from the demo service.");
+      }
+      const result = payload as {
+        repository_path?: unknown; demo_token?: unknown; report?: unknown;
+      };
+      if (typeof result.repository_path !== "string" ||
+          typeof result.demo_token !== "string" || !isScanReport(result.report)) {
+        throw new Error("Demo API returned an invalid scan report.");
+      }
+      setReport(result.report);
+      setSource("live");
+      setPath(result.repository_path);
+      setDemoToken(result.demo_token);
+      setDemoStage(action === "prepare" ? "broken" : "fixed");
+      setPage("overview");
+      setConnected(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not prepare the demo.");
+    } finally {
+      setIsPreparingDemo(false);
     }
   }
 
@@ -267,6 +309,34 @@ export default function App() {
             <div className="sample-banner"><Sparkles size={17}/><div><strong>Previewing sample data.</strong> This is a synthetic demonstration, not a scan of your files. Enter a local Git path or import a report to see real results.</div><button onClick={() => {setReport(sampleReport);setSource("sample");}}>Use example</button></div>
           )}
           {error && <div className="error-banner" role="alert"><AlertCircle size={18}/><span>{error}</span><button onClick={() => setError(null)} aria-label="Dismiss error"><X size={17}/></button></div>}
+
+          <section className="guided-demo" aria-label="Ready-to-run real demo">
+            <div className="guided-demo-icon"><GitBranch size={20}/></div>
+            <div className="guided-demo-body">
+              <strong>Try a real staged-change demo</strong>
+              <p>
+                {demoStage === "broken"
+                  ? "A separate Git project is staged with a missing-password argument. Inspect the detected impact, then apply the fix."
+                  : demoStage === "fixed"
+                    ? "The demo caller is repaired and staged. The static mismatch warning should now be gone."
+                    : "One click creates an isolated Git project, stages a real breaking change, and displays the actual analyzer results—no manual files or Git commands."}
+              </p>
+              {demoStage && <span className="mono break guided-demo-path">{path}</span>}
+            </div>
+            <div className="guided-demo-actions">
+              {demoStage !== "fixed" && <button
+                className="button button-outline"
+                onClick={() => void manageDemo("prepare")}
+                disabled={isPreparingDemo}
+              ><Play size={15}/>{isPreparingDemo ? "Preparing..." : demoStage ? "New demo" : "Generate real test project"}</button>}
+              {demoStage === "broken" && <button
+                className="button button-primary"
+                onClick={() => void manageDemo("fix")}
+                disabled={isPreparingDemo}
+              ><Check size={15}/> Apply fix & rescan</button>}
+              {demoStage === "fixed" && <span className="guided-demo-success"><CheckCircle2 size={16}/> Repair scanned</span>}
+            </div>
+          </section>
 
           <section className="scan-panel">
             <div className="scan-panel-header">
