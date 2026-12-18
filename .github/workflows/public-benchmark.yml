@@ -26,25 +26,47 @@ jobs:
           python-version: "3.13"
       - name: Install Patch Docket
         run: python -m pip install -e .
-      - name: Clone public repository samples
-        shell: bash
+      - name: Checkout pinned Flask source
+        uses: actions/checkout@v4
+        with:
+          repository: pallets/flask
+          ref: 49943b5a94413a530761350f04e896f76e8d620e
+          path: public/flask
+          persist-credentials: false
+      - name: Checkout pinned pytest source
+        uses: actions/checkout@v4
+        with:
+          repository: pytest-dev/pytest
+          ref: d5cef25fd01bbd87a51b9840ff30b4bd646793b2
+          path: public/pytest
+          persist-credentials: false
+      - name: Checkout pinned FastAPI source
+        uses: actions/checkout@v4
+        with:
+          repository: fastapi/fastapi
+          ref: be154114d8e42cb8700f6da5e674581ee45acca0
+          path: public/fastapi
+          persist-credentials: false
+      - name: Evaluate static reference gold fixtures
         run: |
-          mkdir -p "$RUNNER_TEMP/patch-docket-public"
-          git clone --depth=1 --quiet https://github.com/pallets/flask.git "$RUNNER_TEMP/patch-docket-public/flask"
-          git clone --depth=1 --quiet https://github.com/pytest-dev/pytest.git "$RUNNER_TEMP/patch-docket-public/pytest"
-          git clone --depth=1 --quiet https://github.com/fastapi/fastapi.git "$RUNNER_TEMP/patch-docket-public/fastapi"
+          python -m patch_docket.evaluate \
+            --suite tests/fixtures/graph_gold.json \
+            --output artifacts/graph_gold_metrics.json \
+            --fail-on-mismatch
       - name: Benchmark real, unmodified source graphs
         shell: bash
         run: |
           python -m patch_docket.benchmark \
-            --repo "$RUNNER_TEMP/patch-docket-public/flask" \
-            --repo "$RUNNER_TEMP/patch-docket-public/pytest" \
-            --repo "$RUNNER_TEMP/patch-docket-public/fastapi" \
+            --repo public/flask \
+            --repo public/pytest \
+            --repo public/fastapi \
             --output artifacts/public_graph_benchmark.json
       - name: Publish reproducible benchmark data
         uses: actions/upload-artifact@v4
         with:
           name: patch-docket-public-graph-benchmark
-          path: artifacts/public_graph_benchmark.json
+          path: |
+            artifacts/public_graph_benchmark.json
+            artifacts/graph_gold_metrics.json
           retention-days: 30
           if-no-files-found: error

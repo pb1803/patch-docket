@@ -19,7 +19,7 @@ The fixture set is small, selected by us, and created as a development regressio
 
 GitHub Actions → **Public Python graph performance benchmark**.
 
-The workflow shallow-clones three public repos, checks out their then-current default branches, records the resulting commit SHA, and measures:
+The workflow checks out **three pinned commits** from public repositories using GitHub Actions and records the SHA in the report. The reference set is Flask `49943b5`, pytest `d5cef25`, and FastAPI `be15411`. It measures:
 
 - tracked vs parsed Python files and parse problems;
 - AST symbol counts;
@@ -27,7 +27,7 @@ The workflow shallow-clones three public repos, checks out their then-current de
 - module import edges, graph node counts;
 - Git snapshot loading, AST parsing, graph build and total wall time.
 
-The clones are clean (no staged changes), and code is parsed but never executed or imported. The workflow records the SHA so another researcher can check out exactly the same source tree; repo default branches can move in future benchmark runs.
+The pinned checkouts are clean (no staged changes), and application code is parsed but never executed or imported. The workflow also writes a fixture-gold report so both outputs can be downloaded in one artifact.
 
 **Interpretation:** resolved call-edge count divided by syntactic call expressions is an approximate *resolution rate*, **not measured precision or recall**. This is deliberately not training data, a downstream-impact gold set, runtime bug evidence, a risk probability, or ML defect ground truth.
 
