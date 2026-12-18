@@ -1,0 +1,73 @@
+import pytest
+
+from patch_docket.real_bug_registry import (
+    collect_bugsinpy, collect_bugsjs, summarize, _kv
+)
+
+
+def test_parse_real_bug_metadata_without_shell_execution():
+    meta = _kv(
+        'python_version="3.8.3"\n'
+        'buggy_commit_id="a' + '1' * 39 + '"\n'
+        'fixed_commit_id="' + 'b' * 40 + '"\n'
+        'test_file="tests/test_sample.py"\n'
+    )
+    assert meta["test_file"] == "tests/test_sample.py"
+
+
+def test_bugsinpy_real_metadata_is_not_training_label(tmp_path):
+    d = tmp_path / "projects" / "fastapi" / "bugs" / "1"
+    d.mkdir(parents=True)
+    (d / "bug.info").write_text(
+        'buggy_commit_id="' + 'a' * 40 + '"\n'
+        'fixed_commit_id="' + 'b' * 40 + '"\n'
+        'test_file="tests/test_sample.py"\n'
+    )
+    result = collect_bugsinpy(tmp_path)
+    assert len(result) == 1
+    assert result[0]["project"] == "fastapi"
+    assert result[0]["metadata_valid"] is True
+    assert result[0]["impact_label"] is None
+    assert result[0]["test_reproduced_by_patch_docket"] is False
+
+
+def test_bugsjs_precomputed_test_counts_without_loading_zips():
+    from patch_docket.real_bug_registry import BUGSJS_RAW
+    sources = {
+        BUGSJS_RAW + "Projects.csv":
+            "Name;Repository url;Number of bugs\nExpress;https://github.com/BugsJS/express;1\n",
+        BUGSJS_RAW + "Projects/Express/Express_bugs.csv":
+            "ID;Number of tests;Number of failed tests;Bug category\n1;12;3;example\n",
+    }
+    class Response:
+        def __init__(self, text):
+            self.text = text
+        def raise_for_status(self):
+            return None
+    class Session:
+        def get(self, url, timeout):
+            return Response(sources[url])
+    results = collect_bugsjs(session=Session())
+    assert results[0]["reported_failed_test_count"] == 3
+    assert results[0]["impact_label"] is None
+    assert summarize([], results)["sources"]["BugsJS"]["metadata_records"] == 1
+
+
+def test_bugsjs_rejects_invalid_test_counts():
+    from patch_docket.real_bug_registry import BUGSJS_RAW
+    sources = {
+        BUGSJS_RAW + "Projects.csv":
+            "Name;Repository url;Number of bugs\nExpress;https://example.invalid;1\n",
+        BUGSJS_RAW + "Projects/Express/Express_bugs.csv":
+            "ID;Number of tests;Number of failed tests\n1;5;9\n",
+    }
+    class Response:
+        def __init__(self, text):
+            self.text = text
+        def raise_for_status(self):
+            pass
+    class Session:
+        def get(self, url, timeout):
+            return Response(sources[url])
+    with pytest.raises(ValueError, match="Invalid BugsJS"):
+        collect_bugsjs(session=Session())

@@ -1,0 +1,46 @@
+name: Independent real-bug metadata registry
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/real_bug_registry.py"
+      - "tests/test_real_bug_registry.py"
+      - ".github/workflows/real-bug-registry.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Patch Docket
+        uses: actions/checkout@v4
+      - name: Checkout pinned BugsInPy project metadata (no test execution)
+        uses: actions/checkout@v4
+        with:
+          repository: soarsmu/BugsInPy
+          ref: 11c5f1eea954a42132cfd06bf257766a7963e0fd
+          path: external/bugsinpy
+          persist-credentials: false
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project
+        run: python -m pip install -e .
+      - name: Register independent real bug cases without running their code
+        run: |
+          python -m patch_docket.real_bug_registry \
+            --bugsinpy-dir external/bugsinpy \
+            --output artifacts/independent_real_bug_registry.json
+      - name: Upload metadata audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-real-bug-metadata
+          path: artifacts/independent_real_bug_registry.json
+          retention-days: 30
+          if-no-files-found: error
