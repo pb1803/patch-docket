@@ -127,3 +127,11 @@
 - Added backend endpoints /api/demo/prepare and /api/demo/fix and a prominent dashboard flow that runs both actions without manual Git commands.
 - Added end-to-end CLI checks that execute only the generated self-authored pytest fixture: TypeError before fix; passing after fix.
 - Added dedicated CI acceptance workflow that exports real before/after JSON reports. The dashboard API never executes scanned user projects.
+
+
+## Phase 5 — Cross-language engineering (2026-12-18)
+- Integrated Tree-sitter JS/TS import/call graph, staged signature findings, shadow checks and module-level change detection.
+- Integrated bounded C++ quoted-header/free-function parser, static call graph and ambiguity abstention.
+- Added real staged TypeScript before/after demo and CI JSON artifacts.
+- Hardened local API Host/Origin policy and demo session count; clean-install build workflow generates wheel, sdist and web bundle.
+- Open: external accuracy labels, full monorepo security/performance review, tagged public Release.

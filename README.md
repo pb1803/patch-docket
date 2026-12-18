@@ -1,8 +1,8 @@
 # Patch Docket
 
-**Evidence-driven Git code-change analysis.** Project intended for arbitrary tech stacks: language-neutral Git features plus pluggable symbol-level dependency analyzers, with the Python adapter implemented first.
+**Evidence-driven Git code-change analysis.** Local-first staged Git analysis with Python AST, Tree-sitter JavaScript/TypeScript, and a bounded C++ header/free-function dependency graph.
 
-> **Implemented:** Python AST impact engine, local FastAPI API, React/TypeScript dashboard with dependency explorer, staged-index scans, JSON import/export and optional historical ML ranking. TypeScript symbol-level analysis remains future work. No risk indicator is a proven failure probability.
+> **Implemented:** Python, JS/JSX/TS/TSX, and limited C++ syntax-level dependency analysis; FastAPI, React/TypeScript dashboard, staged Git scans, JSON reports, and experimental SZZ risk ranking. Dynamic calls, package aliases and C++ macros/templates/overloads remain unresolved. Scores are not probabilities of runtime failure.
 
 ## What is different from Preflight?
 
@@ -21,7 +21,7 @@ cd patch-docket
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,web,languages]"
 pytest -q
 ```
 
@@ -80,7 +80,7 @@ Developer's local Git index (staged diff) + last committed HEAD
   -> JSON/text graph report and heuristic review-priority
   -> optional ML feature vector and SZZ-risk score (separate output)
 
-Phase 4: local FastAPI + React dashboard now implemented. Phase 5: validated TypeScript and other language graph analyzers, packaging and release.
+Phase 4 is implemented. Phase 5 provides initial JS/TS and bounded C++ analyzers and a verified build candidate; external impact accuracy and public tagged release are still pending.
 ```
 
 ## Data licensing & scientific caveats
@@ -140,7 +140,7 @@ For public benchmark artifacts go to **Actions → Public Python graph performan
 
 ## Full five-phase checklist
 
-The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 and 2 are complete; Phase 3 has ongoing research validation; Phase 4 is implemented; Phase 5 language adapters and final release remain upcoming. The source-inspected Phase 3 audit and synthetic staged experiments are documented in [docs/PUBLIC_SOURCE_AUDIT.md](docs/PUBLIC_SOURCE_AUDIT.md).
+The maintained implementation checklist is [ROADMAP.md](ROADMAP.md). Phases 1 and 2 are complete; Phase 3 has ongoing research validation; Phase 4 is implemented; Phase 5 language adapters and build artifacts exist; publication and independent accuracy validation remain. The source-inspected Phase 3 audit and synthetic staged experiments are documented in [docs/PUBLIC_SOURCE_AUDIT.md](docs/PUBLIC_SOURCE_AUDIT.md).
 
 
 ### Model subgroup audit
@@ -163,7 +163,7 @@ The training workflow optionally compares Random Forest with the existing histog
 
 ### Phase 3: published real bug and upstream feature evaluation
 
-[Read the full measured Phase 3 evidence and limitations](docs/PHASE3_HISTORICAL_VALIDATION.md). We registered 954 published historical real-bug records (BugsInPy Python and BugsJS JavaScript), statically replayed 39 independent historical Python fix patches (3/16 FastAPI, 22/23 Black cases had a published revealing test suggested), and matched all seven Git feature fields to the publisher's actual historical values on 40 Go commits. These results are NOT general-purpose failure precision. Detailed symbol-level analysis is still Python-only, although Git change scanning works across technology stacks.
+[Read the full measured Phase 3 evidence and limitations](docs/PHASE3_HISTORICAL_VALIDATION.md). We registered 954 published historical real-bug records (BugsInPy Python and BugsJS JavaScript), statically replayed 39 independent historical Python fix patches (3/16 FastAPI, 22/23 Black cases had a published revealing test suggested), and matched all seven Git feature fields to the publisher's actual historical values on 40 Go commits. These results are NOT general-purpose failure precision. Symbol-level analysis now includes Python, JavaScript/TypeScript and bounded C++, while Git change features cover other stacks.
 
 ## Phase 4 — Local browser dashboard
 
@@ -205,3 +205,20 @@ CLI alternative (also proves the controlled pytest failure and repair):
 ```
 
 Full instructions: [One-click live acceptance demo](docs/PHASE4_LIVE_DEMO.md). CI uploads real before/after JSON artifacts.
+
+## Phase 5 — Cross-language impact
+
+Patch Docket v0.5.0 adds conservative Tree-sitter JS/TS resolution and bounded C++ free-function and local-header graph support. These are syntax-level references, not confirmed runtime call targets.
+
+Upgrade your existing Windows checkout after pulling:
+
+    .\.venv\Scripts\python.exe -m pip install -e ".[dev,web,languages]"
+
+Create a real staged TypeScript missing-argument example (separate sibling Git repository):
+
+    .\.venv\Scripts\python.exe scripts/phase5_ts_demo.py prepare
+    .\.venv\Scripts\python.exe scripts/phase5_ts_demo.py fix
+
+Import each generated JSON report or scan the sibling demo folder in the local dashboard. The TypeScript files are never executed.
+
+[Language support, limitations, release preparation and portfolio proof](docs/PHASE5_RELEASE.md). The version 0.5.0 wheel and web assets are available as GitHub Actions build artifacts; a public tagged release has not yet been published.

@@ -52,7 +52,7 @@ Create a GitHub label named patch-docket, then apply it to a pull request. The O
 
 ## Language support
 
-Any Git project: staged diff statistics, language identification, optional experimental historical risk score. Only Python currently supports AST symbol-level dependency graphs and static contract checks. Other languages will gain separate validated analyzers in Phase 5.
+Any Git project: staged diff statistics and language identification. Detailed Python AST graphs, conservative JS/TS Tree-sitter graphs and bounded C++ free-function/header graphs require the languages extra. Other languages remain Git-only. Dynamic dispatch, tsconfig aliases and C++ macros/templates/overloads are not resolved.
 
 ## Verification
 

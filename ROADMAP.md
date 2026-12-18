@@ -40,7 +40,7 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Measure full graph scan wall time and peak traced Python allocations for three pinned public projects.
 - [x] Reuse unchanged Python AST parses by `(path, Git object SHA)` on HEAD and index.
 - [ ] Evaluate true incremental graph recalculation and peak process RSS at large-repo scale.
-- [x] Mark mixed-stack Git vs Python-only symbol support explicitly in JSON reports.
+- [x] Mark mixed-stack Git and Python/JS/TS/limited-C++ capability boundaries in JSON reports.
 - [x] Compare Random Forest on the same fixed validation split (Histogram Gradient Boosting remains chosen).
 - [x] Pin the historical SZZ dataset Parquet by SHA256 before training.
 - [ ] Validate impact ranking thresholds on independently adjudicated actual impact data.
@@ -54,12 +54,17 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Cross-platform Python CI, TypeScript/Vite production build and React interaction tests added.
 - [ ] Optional final live UI walkthrough on the developer's Windows machine and live labeled-PR smoke test; no live PR run claimed.
 
-## Phase 5 — Language coverage, reliability, packaging, release — NOT STARTED
-- [ ] Add TypeScript/JavaScript static support with a separate validated resolver.
-- [ ] Evaluate C++ syntax support for practical demonstration if justified by precision testing.
-- [ ] Security/performance review, controlled resource limits and installation docs.
-- [ ] Publish a versioned release, build clean install/test demo and deployment (where practical).
-- [ ] Final portfolio-grade documentation, measured demos, comparisons and resume bullet proofs.
+## Phase 5 — Language coverage, reliability, packaging, release — IN PROGRESS
+- [x] Tree-sitter JS/JSX/TS/TSX adapter: source syntax parsing, relative ESM named imports, staged signatures, direct call graph, argument checks and regression tests.
+- [x] Conservative C++ local quoted-header/free-function graph, excluding ambiguous overloads, with staged-change regression coverage.
+- [x] Integrate all supported language graphs with the same Git-index reporting engine, API, dashboard and test recommendations.
+- [x] Bounded file count/blob read size, local Host/Origin checks and demo-session caps.
+- [x] Build version 0.5.0 Python source/wheel archives and React dist bundle; verify installing wheel into a clean environment.
+- [x] Create real before/after TypeScript staged-index demo and publish JSON evidence artifacts through CI.
+- [x] Publish install documentation, language scope table, limitations and portfolio-ready proof notes.
+- [ ] Independently review representative JS/TS and C++ graph target labels; measure precision/recall (fixtures are not enough).
+- [ ] Run large mixed-monorepo RSS/incremental benchmark and full security review.
+- [ ] Publish tagged public release and consider optional private desktop packaging; no public web scanner claimed.
 
 ## Scientific guardrails
 - A *static code reference* is not proof of executed code or breakage.

@@ -271,7 +271,7 @@ export default function App() {
           <p>Every potential impact is backed by a source reference, not an invented failure probability.</p>
           <span>PYTHON · JS/TS · C++ AST</span>
         </div>
-        <div className="sidebar-footer"><span className="version-tag">v0.4 · LOCAL</span><span className="privacy-mark"><LockKeyhole size={13}/> Private by default</span></div>
+        <div className="sidebar-footer"><span className="version-tag">v0.5 · LOCAL</span><span className="privacy-mark"><LockKeyhole size={13}/> Private by default</span></div>
       </aside>
       {sidebarOpen && <button className="sidebar-overlay" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar"/>}
 
