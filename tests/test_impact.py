@@ -300,3 +300,32 @@ def test_keyword_argument_satisfies_required_parameter():
     calls = [e for e in edges if e.target == "pkg/core.py::validate" and e.kind == "calls"]
     assert len(calls) == 1
     assert calls[0].call_issue is None
+
+
+
+def test_unchanged_sources_parsed_only_once_per_scan(tmp_path, monkeypatch):
+    """Unchanged HEAD/index blobs must share a parsed AST, including imports."""
+    import subprocess
+    import patch_docket.impact as m
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path,
+                              check=True, capture_output=True).stdout
+    git("init")
+    git("config", "user.email", "test@example.invalid")
+    git("config", "user.name", "test")
+    (tmp_path / "core.py").write_text("def api():\n    return 1\n")
+    (tmp_path / "client.py").write_text("from core import api\n\ndef use():\n    return api()\n")
+    (tmp_path / "other.py").write_text("def independent():\n    return 1\n")
+    git("add", ".")
+    git("commit", "-m", "baseline")
+    (tmp_path / "core.py").write_text("def api(required):\n    return 1\n")
+    git("add", "core.py")
+    observed = []
+    original = m.parse
+    def count(path, source):
+        observed.append(path)
+        return original(path, source)
+    monkeypatch.setattr(m, "parse", count)
+    report = m.analyze(tmp_path, include_graph=False)
+    assert sorted(observed) == ["client.py", "core.py", "core.py", "other.py"]
+    assert report["summary"]["possible_call_mismatches"] == 1

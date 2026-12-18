@@ -1,6 +1,6 @@
 # Patch Docket
 
-**Evidence-driven code-change impact analysis.** Project 2 of the resume portfolio: a Python AST dependency/impact graph with a separately trained *experimental* defect-risk model.
+**Evidence-driven Git code-change analysis.** Project intended for arbitrary tech stacks: language-neutral Git features plus pluggable symbol-level dependency analyzers, with the Python adapter implemented first.
 
 > **Implemented:** Python AST symbol and module dependency graphs, staged-index vs HEAD semantic comparison, reverse-impact traversal, evidence trails, suggested tests, machine-readable reports, and an optional trained risk baseline. A dashboard and TypeScript analyzer remain future work. No risk indicator is a proven failure probability.
 
@@ -150,3 +150,12 @@ The training workflow now additionally exports `model_subgroups_and_feature_shif
 ### Latest verified Phase 3 results
 
 Read [Phase 3 measured results](docs/PHASE3_RESULTS_2026-12-18.md): 66 green tests on both platforms, pinned public code reference and reversible staged-index audit, full-graph timing/memory figures, and separate held-out SZZ subgroup/PR-feature-shift diagnostics. The actual real-world change-impact precision/recall assessment remains open.
+
+
+## Cross-stack support and extended Phase 3
+
+**Target: any Git repository, but not all AST languages are implemented.** Git feature scanning works on mixed Python, JS/TS, Java, C/C++, Go and Rust changes; detailed code-dependency resolution currently requires Python. The report exposes language support limits explicitly.
+
+[Capability matrix, Phase 3 evidence and research limitations](docs/STACK_SUPPORT_AND_PHASE3.md).
+
+The training workflow optionally compares Random Forest with the existing histogram gradient boosting, logistic, and dummy baselines, always selecting against the validation split only. The public-source benchmark generates an **unlabeled independent review queue**, not fabricated impact scores.

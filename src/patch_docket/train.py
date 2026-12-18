@@ -14,6 +14,7 @@ from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     average_precision_score, brier_score_loss, confusion_matrix,
     precision_recall_fscore_support, roc_auc_score,
@@ -104,8 +105,8 @@ def select_threshold(y, probs) -> float:
     return max(scores, key=lambda item: (item[0], -item[1]))[1]
 
 
-def candidate_models() -> dict:
-    return {
+def candidate_models(include_random_forest: bool = False) -> dict:
+    candidates = {
         "dummy_prior": DummyClassifier(strategy="prior"),
         "logistic": make_pipeline(
             SimpleImputer(strategy="median"),
@@ -120,22 +121,32 @@ def candidate_models() -> dict:
             ),
         ),
     }
+    if include_random_forest:
+        candidates["random_forest"] = make_pipeline(
+            SimpleImputer(strategy="median"),
+            RandomForestClassifier(
+                n_estimators=90, max_depth=14, min_samples_leaf=12,
+                class_weight="balanced_subsample", n_jobs=2, random_state=42,
+            ),
+        )
+    return candidates
 
 
-def train(data_path: Path, output_dir: Path, seed: int = 42) -> dict:
+def train(data_path: Path, output_dir: Path, seed: int = 42,
+          include_random_forest: bool = False) -> dict:
     frame = load_dataset(data_path)
     splits = grouped_split(frame, seed)
     x = {name: matrix(split) for name, split in splits.items()}
     y = {name: split[LABEL].astype(int) for name, split in splits.items()}
     candidates = {}
     models = {}
-    for name, model in candidate_models().items():
+    for name, model in candidate_models(include_random_forest).items():
         model.fit(x["train"], y["train"])
         probs = model.predict_proba(x["val"])[:, 1]
         candidates[name] = metrics(y["val"], probs)
         models[name] = model
     # Do not select the constant dummy, even if validation is pathological.
-    eligible = ("logistic", "hist_gradient_boosting")
+    eligible = ("logistic", "hist_gradient_boosting", "random_forest") if include_random_forest else ("logistic", "hist_gradient_boosting")
     selected = max(
         eligible,
         key=lambda key: candidates[key]["average_precision"] if candidates[key]["average_precision"] is not None else -1,
@@ -167,6 +178,11 @@ def train(data_path: Path, output_dir: Path, seed: int = 42) -> dict:
             "positive_rate": float(part.y.mean()),
         } for name, part in splits.items()},
         "validation_candidates": candidates,
+        "candidate_comparison": {
+            "selection_metric": "validation_average_precision",
+            "eligible": list(eligible),
+            "random_forest_included": include_random_forest,
+        },
         "held_out_test": metrics(y["test"], test_probs, threshold),
         "limitations": [
             "SZZ heuristic labels are noisy and are not verified runtime failures",
@@ -184,8 +200,10 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--data", type=Path, default=Path("data/raw/commits.parquet"))
     parser.add_argument("--output", type=Path, default=Path("artifacts"))
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--random-forest", action="store_true",
+                        help="Add a CPU-bounded Random Forest baseline to validation selection")
     args = parser.parse_args(argv)
-    report = train(args.data, args.output, args.seed)
+    report = train(args.data, args.output, args.seed, include_random_forest=args.random_forest)
     print(json.dumps({
         "model": report["model"],
         "test": report["held_out_test"],

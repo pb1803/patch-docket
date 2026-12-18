@@ -27,13 +27,17 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Index-only synthetic contract-change probes with guaranteed index restoration.
 - [x] Optional peak Python allocation profiling in a separate instrumented scan.
 - [x] Verified the pinned public audit: 17/17 preselected positive and 4/4 negative sites; 5/5 synthetic index-only caller probes.
-- [ ] Obtain independently reviewed, representative real-source labels with negatives for a defensible real-world graph precision/recall estimate.
+- [x] Produce SHA-pinned, stratified, unlabeled review packets for double human annotation.
+- [ ] Obtain independently reviewed, representative real-source labels for defensible graph precision/recall.
 - [ ] Confirm downstream *observed* impact (tests, actual symptoms) in a reviewed corpus; no fabricated labels.
 - [x] Profile the 9 PR-comparable fields from 45 **unlabeled merged PRs** against the historical commit training distribution; exclude unavailable `hunks`.
-- [ ] Test equivalence of all seven training features with original upstream extraction using matched public Git commits.
+- [x] Check all seven staged diff features against independent Git numstat in mixed-language fixture repositories.
+- [ ] Validate semantics against the upstream data publisher's extraction on matched real commits.
 - [x] Repo-disjoint model subgroup evaluation for 8 unseen test repositories, including calibration/ECE and test-versus-train feature shift.
 - [x] Measure full graph scan wall time and peak traced Python allocations for three pinned public projects.
-- [ ] Evaluate incremental graph scanning and peak process RSS at larger project scale.
+- [x] Reuse unchanged Python AST parses by `(path, Git object SHA)` on HEAD and index.
+- [ ] Evaluate true incremental graph recalculation and peak process RSS at large-repo scale.
+- [x] Mark mixed-stack Git vs Python-only symbol support explicitly in JSON reports.
 - [ ] Establish evidence-based thresholds for confidence and impact ranking; no pseudo ML impact targets.
 
 ## Phase 4 — API and light-theme visual application — NOT STARTED

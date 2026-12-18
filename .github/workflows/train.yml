@@ -32,7 +32,7 @@ jobs:
       - name: Audit schema and labels
         run: python -m patch_docket.audit --data data/raw/commits.parquet --output artifacts/dataset_audit.json
       - name: Train and evaluate on held-out repositories
-        run: python -m patch_docket.train --data data/raw/commits.parquet --output artifacts
+        run: python -m patch_docket.train --data data/raw/commits.parquet --output artifacts --random-forest
       - name: Collect small unlabeled public PR metadata comparison sample
         continue-on-error: true
         env:

@@ -9,6 +9,7 @@ on:
       - "src/patch_docket/python_graph.py"
       - "src/patch_docket/public_reference_eval.py"
       - "src/patch_docket/staged_probe.py"
+      - "src/patch_docket/reference_review.py"
       - "tests/fixtures/public_source_references.json"
       - "tests/fixtures/public_staged_probes.json"
       - ".github/workflows/public-benchmark.yml"
@@ -74,6 +75,14 @@ jobs:
             --repo public/fastapi \
             --output artifacts/public_staged_impact_probes.json \
             --strict
+      - name: Generate independent public-source review candidate queue
+        run: |
+          python -m patch_docket.reference_review \
+            --repo public/flask --slug pallets/flask \
+            --repo public/pytest --slug pytest-dev/pytest \
+            --repo public/fastapi --slug fastapi/fastapi \
+            --per-stratum 20 \
+            --output artifacts/independent_reference_review_queue.jsonl
       - name: Benchmark real source graphs (with separate memory pass)
         shell: bash
         run: |
@@ -92,5 +101,6 @@ jobs:
             artifacts/graph_gold_metrics.json
             artifacts/public_source_reference_audit.json
             artifacts/public_staged_impact_probes.json
+            artifacts/independent_reference_review_queue.jsonl
           retention-days: 30
           if-no-files-found: error

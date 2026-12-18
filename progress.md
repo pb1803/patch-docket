@@ -91,3 +91,12 @@
 - Measured full clean-index graph runtime and separately instrumented Python allocation peaks: Flask 0.3654 s / 8.526 MiB; pytest 1.8737 s / 36.811 MiB; FastAPI 3.4722 s / 32.978 MiB.
 - Run 50230213646: retraining and subgroup audit succeeds over 8 held-out repositories (40,646 SZZ-heuristic samples); partial PR domain shift with 45 explicitly unlabeled cases; no hunk count fabrication or PR scoring.
 - A permanent five-phase checklist is maintained in `ROADMAP.md`; Phase 3 remains **in progress**, pending independently reviewed actual impact data, upstream extraction parity and incremental/large-repo system profiling.
+
+
+## 2026-12-18: Extended Phase 3 cross-stack research engineering
+- Added content-addressed AST parse reuse across unchanged HEAD/staged files, with a counter-based regression test.
+- Added explicit mixed-language file support metadata: Git features for any staged file, Python-only symbol-level AST for now.
+- Added independent Git numstat vs patch parser consistency check with Python, JS/TS, Java, C++, Go and Rust test fixtures.
+- Added optional Random Forest estimator, compared on validation before selecting and evaluating the held-out repository test.
+- Added source-inspected, SHA-pinned stratified **unlabeled** review queue generator; no human annotations invented.
+- Research gaps remain independently reviewed impact labels, actual observed bugs, complete publisher feature parity and true incremental graph/RSS profiling.

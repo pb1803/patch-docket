@@ -6,6 +6,7 @@ from pathlib import Path
 
 from patch_docket.features import add_derived_features, is_test_file, parse_patch
 from patch_docket.gitio import git, snapshot
+from patch_docket.languages import coverage
 from patch_docket.python_graph import MODULE, build_graph, compare, parse
 
 SCHEMA = "0.2.0"
@@ -83,6 +84,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         "repository": snap.root.name,
         "staged_files": len(changes),
         "features": feature_vector,
+        "language_coverage": coverage(changes),
         "findings": [],
         "impacts": [],
         "affected_symbols": [],
