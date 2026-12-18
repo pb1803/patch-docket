@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from pathlib import Path
 
-from patch_docket.features import add_derived_features, is_test_file, parse_patch
+from patch_docket.features import add_derived_features, is_runnable_test_file, parse_patch
 from patch_docket.gitio import git, snapshot
 from patch_docket.languages import coverage
 from patch_docket.python_graph import MODULE, build_graph, compare, parse
@@ -217,7 +217,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
 
     test_candidates = {}
     for item in impacted:
-        if is_test_file(item["file"]):
+        if is_runnable_test_file(item["file"]):
             test_candidates[item["file"]] = {
                 "file": item["file"], "reason": "dependency_trace",
                 "hops": item["hops"], "evidence": item["evidence"]
@@ -226,7 +226,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
     # heuristics (never reported as confirmed dependency impacts).
     changed_stems = {Path(f).stem.removeprefix("test_") for f in changed_paths}
     for name in after:
-        if is_test_file(name) and name not in changed_paths and name not in test_candidates:
+        if is_runnable_test_file(name) and name not in changed_paths and name not in test_candidates:
             test_stem = Path(name).stem.removeprefix("test_")
             if test_stem in changed_stems or any(
                 stem and (test_stem.endswith(stem) or stem.endswith(test_stem))

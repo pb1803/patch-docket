@@ -28,6 +28,22 @@ def is_test_file(path: str) -> bool:
     )
 
 
+def is_runnable_test_file(path: str) -> bool:
+    """Conservative test target names, separate from the SZZ test_ratio.
+
+    A module merely inside a tests/ directory (utils.py, main.py,
+    conftest.py) should not be suggested as a runnable test file.
+    """
+    base = PurePosixPath(path).name.lower()
+    return (
+        base == "test.py"
+        or base.startswith("test_") and base.endswith(".py")
+        or base.endswith("_test.py")
+        or base.endswith((".test.js", ".spec.js", ".test.ts", ".spec.ts",
+                          ".test.tsx", ".spec.tsx", ".test.jsx", ".spec.jsx"))
+    )
+
+
 def parse_patch(patch: str) -> dict[str, float]:
     """Extract staged-diff features; never execute repository code.
 

@@ -49,3 +49,13 @@ def test_test_filename_heuristic():
     assert is_test_file("tests/core.py")
     assert is_test_file("src/lib/foo.spec.ts")
     assert not is_test_file("src/contest.py")
+
+
+
+def test_test_directory_helpers_are_not_runnable_tests():
+    from patch_docket.features import is_runnable_test_file
+    assert is_test_file("tests/utils.py")
+    assert not is_runnable_test_file("tests/utils.py")
+    assert not is_runnable_test_file("tests/conftest.py")
+    assert is_runnable_test_file("tests/test_api.py")
+    assert is_runnable_test_file("web/calculate.spec.ts")
