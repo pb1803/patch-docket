@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "src/patch_docket/upstream_feature_parity.py"
+      - "src/patch_docket/features.py"
+      - "src/patch_docket/feature_parity.py"
       - ".github/workflows/upstream-feature-parity.yml"
 
 permissions:
