@@ -6,7 +6,6 @@ or uploads source content. Only trusted user-selected models are loaded.
 """
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import BoundedSemaphore
 
@@ -25,7 +24,6 @@ ALLOWED_ORIGINS = (
     "http://localhost:4173",
     "http://127.0.0.1:4173",
 )
-_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="patch-docket")
 _scan_slots = BoundedSemaphore(value=2)
 
 
