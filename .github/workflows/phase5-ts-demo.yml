@@ -1,0 +1,45 @@
+name: TypeScript real staged-index demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/js_graph.py"
+      - "scripts/phase5_ts_demo.py"
+      - "tests/test_phase5_ts_demo.py"
+      - ".github/workflows/phase5-ts-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install AST language adapter
+        run: python -m pip install -e ".[dev,web,languages]"
+      - name: Stage a real TypeScript contract-breaking change
+        run: |
+          python scripts/phase5_ts_demo.py prepare \
+            --repo "$RUNNER_TEMP/patch-docket-ts-demo" \
+            --output artifacts/typescript_broken.json
+      - name: Fix caller and check that warning disappears
+        run: |
+          python scripts/phase5_ts_demo.py fix \
+            --repo "$RUNNER_TEMP/patch-docket-ts-demo" \
+            --output artifacts/typescript_fixed.json
+      - name: Save before and after reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase5-typescript-impact-before-after
+          path: |
+            artifacts/typescript_broken.json
+            artifacts/typescript_fixed.json
+          retention-days: 30
+          if-no-files-found: error
