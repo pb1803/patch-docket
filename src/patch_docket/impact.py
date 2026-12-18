@@ -109,8 +109,19 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         }
         return report
 
-    before = {p: parse(p, code) for p, code in snap.sources_before.items()}
-    after = {p: parse(p, code) for p, code in snap.sources_after.items()}
+    # Parse unchanged HEAD/index source at most once per unique Git blob
+    # and path. A rename changes the module context and must be reparsed.
+    parsed_cache = {}
+    def from_oid(p, code, oid):
+        key = (p, oid)
+        if key not in parsed_cache:
+            parsed_cache[key] = parse(p, code)
+        return parsed_cache[key]
+
+    before = {p: from_oid(p, code, snap.base_oids[p])
+              for p, code in snap.sources_before.items()}
+    after = {p: from_oid(p, code, snap.staged_oids[p])
+             for p, code in snap.sources_after.items()}
     # Before edges matter when a function/file was deleted or renamed.
     edges = sorted(set(build_graph(before, "head") + build_graph(after, "index")),
                    key=lambda e: (e.source, e.target, e.kind, e.line, e.snapshot))
