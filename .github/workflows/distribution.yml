@@ -40,6 +40,7 @@ jobs:
           /tmp/patch-docket-clean/bin/python -m pip install "$WHEEL[web,languages]"
           /tmp/patch-docket-clean/bin/patch-docket --version
           /tmp/patch-docket-clean/bin/python -c "from patch_docket.js_graph import parse; p=parse('demo.ts', 'export function ok(value: string) { return value; }'); assert 'ok' in p.symbols, p.error"
+          /tmp/patch-docket-clean/bin/python -c "from patch_docket.cpp_graph import parse; p=parse('demo.hpp', 'bool ok(int value);'); assert 'ok' in p.symbols, p.error"
           /tmp/patch-docket-clean/bin/python -c "from patch_docket.api import app; assert app.version == '0.5.0'"
       - name: Build release frontend bundle
         working-directory: web
