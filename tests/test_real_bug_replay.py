@@ -26,12 +26,17 @@ def test_replay_historical_patch_never_changes_user_worktree(tmp_path):
     (tmp_path / "src/core.py").write_text(
         "def helper(token, required):\n    return bool(token)\n"
     )
-    patch = git(tmp_path, "diff", "--", "src/core.py")
-    assert patch.startswith("diff --git")
+    # Keep exact Git-produced patch bytes. Text-mode newline translation on
+    # Windows corrupts unified diff context and git apply --cached fails.
+    patch = subprocess.run(
+        ["git", "diff", "--", "src/core.py"],
+        cwd=tmp_path, check=True, capture_output=True
+    ).stdout
+    assert patch.startswith(b"diff --git")
     (tmp_path / "src/core.py").write_text(
         "def helper(token):\n    return bool(token)\n")
     fixture_patch = tmp_path.parent / ("historical-" + tmp_path.name + ".patch")
-    fixture_patch.write_text(patch + "\n")
+    fixture_patch.write_bytes(patch)
     before = git(tmp_path, "ls-files", "--stage")
     result = replay(
         tmp_path, fixture_patch, sha, "tests/test_core.py"
