@@ -2,7 +2,7 @@
 
 **Evidence-driven Git code-change analysis.** Project intended for arbitrary tech stacks: language-neutral Git features plus pluggable symbol-level dependency analyzers, with the Python adapter implemented first.
 
-> **Implemented:** Python AST symbol and module dependency graphs, staged-index vs HEAD semantic comparison, reverse-impact traversal, evidence trails, suggested tests, machine-readable reports, and an optional trained risk baseline. A dashboard and TypeScript analyzer remain future work. No risk indicator is a proven failure probability.
+> **Implemented:** Python AST impact engine, local FastAPI API, React/TypeScript dashboard with dependency explorer, staged-index scans, JSON import/export and optional historical ML ranking. TypeScript symbol-level analysis remains future work. No risk indicator is a proven failure probability.
 
 ## What is different from Preflight?
 
@@ -80,7 +80,7 @@ Developer's local Git index (staged diff) + last committed HEAD
   -> JSON/text graph report and heuristic review-priority
   -> optional ML feature vector and SZZ-risk score (separate output)
 
-Next: Python accuracy benchmark and graph-incremental perf, then TypeScript support and UI.
+Phase 4: local FastAPI + React dashboard now implemented. Phase 5: validated TypeScript and other language graph analyzers, packaging and release.
 ```
 
 ## Data licensing & scientific caveats
@@ -164,3 +164,31 @@ The training workflow optionally compares Random Forest with the existing histog
 ### Phase 3: published real bug and upstream feature evaluation
 
 [Read the full measured Phase 3 evidence and limitations](docs/PHASE3_HISTORICAL_VALIDATION.md). We registered 954 published historical real-bug records (BugsInPy Python and BugsJS JavaScript), statically replayed 39 independent historical Python fix patches (3/16 FastAPI, 22/23 Black cases had a published revealing test suggested), and matched all seven Git feature fields to the publisher's actual historical values on 40 Go commits. These results are NOT general-purpose failure precision. Detailed symbol-level analysis is still Python-only, although Git change scanning works across technology stacks.
+
+## Phase 4 — Local browser dashboard
+
+Patch Docket now includes a responsive React/TypeScript dashboard (clean white/cream/blue UI with optional dark mode), interactive dependency graph, impacted-file evidence, possible argument mismatch list, relevant tests, and JSON import/export. It communicates with a loopback-only FastAPI service and never runs imported application code.
+
+**One-time setup (Windows PowerShell, from repository root):**
+
+```powershell
+git pull origin main
+.\.venv\Scripts\python.exe -m pip install -e ".[dev,web]"
+cd web
+npm install
+cd ..
+```
+
+**Start the dashboard:**
+
+```powershell
+.\.venv\Scripts\python.exe scripts/run_dashboard.py
+```
+
+Then visit **http://127.0.0.1:5173**. Node.js 20+ is required; Node 22 LTS recommended. For standalone API, run `.\.venv\Scripts\python.exe -m uvicorn patch_docket.api:app --host 127.0.0.1 --port 8765`.
+
+JSON imports are validated before display and the example report is clearly marked synthetic. A trusted joblib model is optional; no model is automatically deserialized.
+
+**Opt-in GitHub PR evidence:** add the `patch-docket` label to a PR to activate a read-only workflow that produces a JSON artifact. It does not execute PR code, write PR comments or block merges based on uncalibrated risk signals.
+
+[Phase 4 setup, features, privacy and operation](docs/PHASE4_DASHBOARD.md). The UI is **local**, not publicly hosted; a Vercel website cannot access your local staged Git index without a separate authorized agent.

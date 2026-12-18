@@ -109,3 +109,13 @@
 - Added real historical Go commit feature parity against publisher parquet: first 23/40 matched all seven fields; aligned nested directory counts, Go test suffixes, dotfile types, shell test naming; final 40/40 commits (280/280 fields) matched.
 - Frozen source training SHA256 and ran Random Forest comparison on the fixed repository-disjoint validation split; histogram gradient boosting remained selected.
 - Phase 3 engineering/evaluation implemented, but independent external impact labels and observed failure reproduction remain open. See docs/PHASE3_HISTORICAL_VALIDATION.md.
+
+
+## 2026-12-18 — Phase 4 implementation
+- Implemented local FastAPI GET /api/health and POST /api/scan, bounded read-only scans with actionable error responses and browser origin restrictions. Loading a joblib risk model requires an explicit trust flag.
+- Implemented full React/TypeScript Vite dashboard with a white/cream/blue light palette, dark mode, responsive sidebar, four live views, summary score, change inspector and React Flow dependency graph.
+- Added search/filter, expandable evidence, staged/HEAD graph toggle, test-file recommendations and conservative model-risk labels.
+- Added JSON report import/export with a synthetic example clearly labeled; no report is uploaded to any hosted site.
+- Added single-command local launch script, setup guide, backend integration tests, frontend contract and interaction tests, and CI web build.
+- Added opt-in PR impact workflow activated by the patch-docket label, using base-code analyzer, read-only GitHub permissions and no project code execution.
+- Scientific Phase 3 external-label gaps remain documented independently of Phase 4 product engineering.

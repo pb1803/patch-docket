@@ -45,12 +45,14 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [x] Pin the historical SZZ dataset Parquet by SHA256 before training.
 - [ ] Validate impact ranking thresholds on independently adjudicated actual impact data.
 
-## Phase 4 — API and light-theme visual application — NOT STARTED
-- [ ] FastAPI local backend for read-only staged scan and graph report.
-- [ ] React/TypeScript light/cream user interface with optional night theme.
-- [ ] Interactive dependency graph, evidence inspection, filterable affected files, relevant tests.
-- [ ] Usable local-first workflow with import/report export and usable error messages.
-- [ ] GitHub PR check integration requiring explicit opt-in, no blind publishing.
+## Phase 4 — API and light-theme visual application — IMPLEMENTED
+- [x] FastAPI loopback-only backend with validated read-only staged scans, graph report and integration tests.
+- [x] Responsive React/TypeScript dashboard, light white/cream/blue design and optional night theme.
+- [x] React Flow dependency graph, evidence inspector, filterable change/affected-file results and suggested tests.
+- [x] Local launcher, report JSON import/export, explicit sample data, error handling and scoped language support.
+- [x] Opt-in GitHub PR artifact workflow gated by the patch-docket label; read-only permissions and no automated comments.
+- [x] Cross-platform Python CI, TypeScript/Vite production build and React interaction tests added.
+- [ ] Optional final live UI walkthrough on the developer's Windows machine and live labeled-PR smoke test; no live PR run claimed.
 
 ## Phase 5 — Language coverage, reliability, packaging, release — NOT STARTED
 - [ ] Add TypeScript/JavaScript static support with a separate validated resolver.
