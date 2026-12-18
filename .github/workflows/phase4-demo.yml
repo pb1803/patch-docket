@@ -1,0 +1,47 @@
+name: Phase 4 real staged-change demo acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/demo.py"
+      - "scripts/phase4_demo.py"
+      - "tests/test_api_demo.py"
+      - "tests/test_phase4_demo.py"
+      - ".github/workflows/phase4-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: Broken-change and repaired-change reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install application and pytest
+        run: python -m pip install -e ".[dev,web]"
+      - name: Generate real isolated Git repository and stage intentional bug
+        run: |
+          python scripts/phase4_demo.py prepare \
+            --destination "$RUNNER_TEMP/patch-docket-demo" \
+            --output artifacts/phase4_demo_broken.json
+      - name: Stage the repair and prove that the controlled test passes
+        run: |
+          python scripts/phase4_demo.py fix \
+            --destination "$RUNNER_TEMP/patch-docket-demo" \
+            --output artifacts/phase4_demo_fixed.json
+      - name: Upload both real scan reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase4-real-demo-before-after
+          path: |
+            artifacts/phase4_demo_broken.json
+            artifacts/phase4_demo_fixed.json
+          retention-days: 30
+          if-no-files-found: error

@@ -192,3 +192,16 @@ JSON imports are validated before display and the example report is clearly mark
 **Opt-in GitHub PR evidence:** add the `patch-docket` label to a PR to activate a read-only workflow that produces a JSON artifact. It does not execute PR code, write PR comments or block merges based on uncalibrated risk signals.
 
 [Phase 4 setup, features, privacy and operation](docs/PHASE4_DASHBOARD.md). The UI is **local**, not publicly hosted; a Vercel website cannot access your local staged Git index without a separate authorized agent.
+
+### No-setup live Git demo
+
+After `git pull origin main`, refresh your running dashboard at http://127.0.0.1:5173 and click **Generate real test project**. Patch Docket creates a separate local Git repo, stages a real broken function-signature change, scans it and displays the actual impact evidence. Click **Apply fix & rescan** to stage the corrected caller and see the mismatch disappear. No manual file creation is needed.
+
+CLI alternative (also proves the controlled pytest failure and repair):
+
+```powershell
+.\.venv\Scripts\python.exe scripts/phase4_demo.py prepare
+.\.venv\Scripts\python.exe scripts/phase4_demo.py fix
+```
+
+Full instructions: [One-click live acceptance demo](docs/PHASE4_LIVE_DEMO.md). CI uploads real before/after JSON artifacts.

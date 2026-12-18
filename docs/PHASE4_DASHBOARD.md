@@ -63,3 +63,8 @@ npm run build
 ```
 
 CI runs backend tests on Windows/Linux and the frontend production build. No public deployment is claimed: a remote static site cannot directly scan a private local Git index without a separate local agent.
+
+
+## One-click staged Git demo
+
+Click **Generate real test project** in the dashboard. It creates a separate temporary Git repository, stages a deliberately broken Python signature, and automatically displays the real graph and call mismatch. Click **Apply fix & rescan** to stage the repaired caller and verify the warning disappears. No manual files, Git commands or test execution are needed to use this dashboard feature. See [live demo details](PHASE4_LIVE_DEMO.md).

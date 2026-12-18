@@ -119,3 +119,11 @@
 - Added single-command local launch script, setup guide, backend integration tests, frontend contract and interaction tests, and CI web build.
 - Added opt-in PR impact workflow activated by the patch-docket label, using base-code analyzer, read-only GitHub permissions and no project code execution.
 - Scientific Phase 3 external-label gaps remain documented independently of Phase 4 product engineering.
+
+
+## Phase 4 — live acceptance demo automation
+- Added a guarded generator of a separate Git repository with a working HEAD baseline and a staged missing-argument defect; verifies the real static call graph, affected files and test recommendation.
+- Added a controlled fix action that stages the corrected caller without writing to unrelated projects.
+- Added backend endpoints /api/demo/prepare and /api/demo/fix and a prominent dashboard flow that runs both actions without manual Git commands.
+- Added end-to-end CLI checks that execute only the generated self-authored pytest fixture: TypeError before fix; passing after fix.
+- Added dedicated CI acceptance workflow that exports real before/after JSON reports. The dashboard API never executes scanned user projects.
