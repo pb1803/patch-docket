@@ -1,0 +1,51 @@
+name: Upstream historical feature-parity audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/upstream_feature_parity.py"
+      - ".github/workflows/upstream-feature-parity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout full AdGuardHome Git history (Go project)
+        uses: actions/checkout@v4
+        with:
+          repository: AdguardTeam/AdGuardHome
+          fetch-depth: 0
+          path: external/adguardhome
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analysis package
+        run: python -m pip install -e .
+      - name: Download exact frozen publisher dataset
+        run: |
+          python -m patch_docket.data \
+            --output data/raw/commits.parquet \
+            --expected-sha256 0463ed5ee01ec3b5ba68a986f37fbaaa9fe14ad5c818ace7778b6585e7b1e80d
+      - name: Compare actual commit features vs original dataset records
+        run: |
+          python -m patch_docket.upstream_feature_parity \
+            --data data/raw/commits.parquet \
+            --repo external/adguardhome \
+            --dataset-repo AdguardTeam/AdGuardHome \
+            --sample 40 \
+            --output artifacts/adguardhome_feature_parity.json
+      - name: Upload feature comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-upstream-go-commit-feature-parity
+          path: artifacts/adguardhome_feature_parity.json
+          retention-days: 30
+          if-no-files-found: error
