@@ -70,6 +70,7 @@ export interface ScanReport {
     staged_files: LanguageFile[];
     python_symbol_analyzer_files: number;
     js_ts_symbol_analyzer_files?: number;
+    cpp_symbol_analyzer_files?: number;
     git_diff_only_files: number;
     unique_language_labels: string[];
     notice: string;

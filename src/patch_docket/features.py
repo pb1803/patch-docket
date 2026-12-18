@@ -42,7 +42,9 @@ def is_runnable_test_file(path: str) -> bool:
         or base.startswith("test_") and base.endswith(".py")
         or base.endswith("_test.py")
         or base.endswith((".test.js", ".spec.js", ".test.ts", ".spec.ts",
-                          ".test.tsx", ".spec.tsx", ".test.jsx", ".spec.jsx"))
+                          ".test.tsx", ".spec.tsx", ".test.jsx", ".spec.jsx",
+                          "_test.cpp", ".test.cpp", ".spec.cpp"))
+        or (base.startswith("test_") and base.endswith((".cpp", ".cc", ".cxx")))
     )
 
 

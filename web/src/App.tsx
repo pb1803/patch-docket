@@ -269,7 +269,7 @@ export default function App() {
         <div className="sidebar-info">
           <div className="sidebar-info-title"><Sparkles size={16}/> Interpretable by design</div>
           <p>Every potential impact is backed by a source reference, not an invented failure probability.</p>
-          <span>PYTHON & JS/TS AST · ALL-STACK GIT</span>
+          <span>PYTHON · JS/TS · C++ AST</span>
         </div>
         <div className="sidebar-footer"><span className="version-tag">v0.4 · LOCAL</span><span className="privacy-mark"><LockKeyhole size={13}/> Private by default</span></div>
       </aside>
@@ -361,13 +361,13 @@ export default function App() {
 
           <div className="report-context">
             <span><span className="context-circle"><FileJson size={14}/></span><strong>{current.repository}</strong> · {inSample ? "Demo preview" : source === "import" ? "Imported JSON report" : "Live Git scan"}</span>
-            <span className="context-right"><span className="context-dot"/> {ready && source !== "sample" ? "Latest report loaded" : "Sample report"} <span className="context-divider"/> <Code2 size={14}/> Python + JS/TS symbols · Git cross-stack</span>
+            <span className="context-right"><span className="context-dot"/> {ready && source !== "sample" ? "Latest report loaded" : "Sample report"} <span className="context-divider"/> <Code2 size={14}/> Python / JS / TS / C++ source graph</span>
           </div>
 
           {page === "overview" && <>
             <div className="metrics-grid">
               <Metric label="Staged files" value={current.summary.staged_files} icon={FileCode2} meta="Files in Git index" tone="tone-blue"/>
-              <Metric label="Changed symbols" value={current.summary.changed_symbols} icon={Braces} meta="Python / JS / TS declarations" tone="tone-violet"/>
+              <Metric label="Changed symbols" value={current.summary.changed_symbols} icon={Braces} meta="Python / JS / TS / C++ declarations" tone="tone-violet"/>
               <Metric label="Affected files" value={current.summary.affected_files} icon={GitBranch} meta="Potential downstream references" tone="tone-orange"/>
               <Metric label="Suggested tests" value={current.summary.suggested_tests} icon={CheckCircle2} meta="Candidates; not executed" tone="tone-green"/>
             </div>
@@ -411,7 +411,7 @@ export default function App() {
                 <div className="card-hint"><ShieldAlert size={15}/> Recommendations do not mean tests were executed or failed.</div>
               </section>
             </div>
-            <div className="coverage-panel"><span className="coverage-symbol"><Activity size={20}/></span><div><strong>Multi-stack visibility</strong><p>{current.language_coverage?.python_symbol_analyzer_files ?? 0} Python files · {current.language_coverage?.js_ts_symbol_analyzer_files ?? 0} JS/TS files with conservative syntax graphs · {current.language_coverage?.git_diff_only_files ?? 0} files with Git-only coverage. Dynamic dispatch and tsconfig aliases remain outside static resolution.</p></div><span className="pill pill-blue">Transparent coverage</span></div>
+            <div className="coverage-panel"><span className="coverage-symbol"><Activity size={20}/></span><div><strong>Multi-stack visibility</strong><p>{current.language_coverage?.python_symbol_analyzer_files ?? 0} Python files · {current.language_coverage?.js_ts_symbol_analyzer_files ?? 0} JS/TS files · {current.language_coverage?.cpp_symbol_analyzer_files ?? 0} C++ files (bounded) · {current.language_coverage?.git_diff_only_files ?? 0} files with Git-only coverage. Dynamic dispatch and tsconfig aliases remain outside static resolution.</p></div><span className="pill pill-blue">Transparent coverage</span></div>
           </>}
 
           {page === "graph" && <DependencyGraph report={current}/>}

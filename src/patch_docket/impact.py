@@ -9,6 +9,8 @@ from patch_docket.gitio import git, snapshot
 from patch_docket.languages import coverage
 from patch_docket.js_graph import (supported as js_supported, parse as js_parse,
                                    build_graph as js_build_graph, compare as js_compare)
+from patch_docket.cpp_graph import (supported as cpp_supported, parse as cpp_parse,
+                                    build_graph as cpp_build_graph, compare as cpp_compare)
 from patch_docket.python_graph import MODULE, build_graph, compare, parse
 
 SCHEMA = "0.2.0"
@@ -96,7 +98,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         "warnings": [],
         "limitations": [
             "AST references represent source-level dependencies, not confirmed runtime execution.",
-            "Python and JS/TS modules are analyzed conservatively. Dynamic imports, tsconfig aliases, packages, and runtime dispatch may be missed.",
+            "Python, JS/TS and limited C++ syntax are analyzed conservatively. C++ macros/templates/overloads, dynamic imports, aliases and runtime dispatch may be missed.",
             "Staged/index source is compared with HEAD; neither project code nor tests are executed.",
             "Risk triage scores and optional SZZ ML scores are not calibrated probabilities of failure.",
         ],
@@ -134,9 +136,20 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
                  for p, code in snap.sources_before.items() if js_supported(p)}
     after_js = {p: from_js_oid(p, code, snap.staged_oids[p])
                 for p, code in snap.sources_after.items() if js_supported(p)}
+    cpp_cache = {}
+    def from_cpp_oid(p, code, oid):
+        key = (p, oid)
+        if key not in cpp_cache:
+            cpp_cache[key] = cpp_parse(p, code)
+        return cpp_cache[key]
+    before_cpp = {p: from_cpp_oid(p, code, snap.base_oids[p])
+                  for p, code in snap.sources_before.items() if cpp_supported(p)}
+    after_cpp = {p: from_cpp_oid(p, code, snap.staged_oids[p])
+                 for p, code in snap.sources_after.items() if cpp_supported(p)}
     # Before edges matter when a function/file was deleted or renamed.
     edges = sorted(set(build_graph(before, "head") + build_graph(after, "index")
-                       + js_build_graph(before_js, "head") + js_build_graph(after_js, "index")),
+                       + js_build_graph(before_js, "head") + js_build_graph(after_js, "index")
+                       + cpp_build_graph(before_cpp, "head") + cpp_build_graph(after_cpp, "index")),
                    key=lambda e: (e.source, e.target, e.kind, e.line, e.snapshot))
     findings: list[dict] = []
     seeds: dict[str, str] = {}
@@ -147,6 +160,31 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
         path_new = change["path"]
         path_old = change["previous_path"] or path_new
         changed_paths.update((path_new, path_old))
+        if cpp_supported(path_new) or cpp_supported(path_old):
+            prior = before_cpp.get(path_old)
+            staged = after_cpp.get(path_new)
+            if (prior and prior.error) or (staged and staged.error):
+                for version, parsed in (("HEAD", prior), ("index", staged)):
+                    if parsed and parsed.error:
+                        report["warnings"].append(f"{version} {parsed.path}: {parsed.error}")
+                continue
+            if (path_old not in snap.sources_before and path_old in snap.base_oids or
+                    path_new not in snap.sources_after and path_new in snap.staged_oids):
+                report["warnings"].append(f"C++ source skipped (size/encoding): {path_new}")
+                continue
+            if path_old != path_new:
+                findings.append({"file": path_new, "kind": "module_path_changed",
+                                 "symbol": MODULE, "line": None,
+                                 "description": f"C++ file moved from {path_old} to {path_new}."})
+                seeds[path_old + "::" + MODULE] = "module_path_changed"
+                seeds[path_new + "::" + MODULE] = "module_path_changed"
+            for finding in cpp_compare(prior, staged):
+                finding = {"file": path_new, "previous_file": path_old, **finding}
+                findings.append(finding)
+                if finding["kind"] != "added":
+                    seeds[path_old + "::" + finding["symbol"]] = finding["kind"]
+                seeds[path_new + "::" + finding["symbol"]] = finding["kind"]
+            continue
         if js_supported(path_new) or js_supported(path_old):
             prev_js = before_js.get(path_old)
             current_js = after_js.get(path_new)
@@ -313,7 +351,7 @@ def analyze(path: str | Path = ".", max_hops: int = 5, include_graph: bool = Tru
     }
     if include_graph:
         nodes = set()
-        for path, mod in {**before, **after, **before_js, **after_js}.items():
+        for path, mod in {**before, **after, **before_js, **after_js, **before_cpp, **after_cpp}.items():
             nodes.add(path + "::" + MODULE)
             nodes.update(path + "::" + symbol for symbol in mod.symbols)
         report["graph"] = {

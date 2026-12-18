@@ -11,6 +11,7 @@ LANGUAGES = {
     ".mjs": "JavaScript", ".cjs": "JavaScript",
     ".ts": "TypeScript", ".tsx": "TypeScript",
     ".java": "Java", ".kt": "Kotlin",
+    ".hh": "C++", ".hxx": "C++",
     ".cpp": "C++", ".cc": "C++", ".cxx": "C++",
     ".c": "C", ".h": "C/C++", ".hpp": "C++",
     ".go": "Go", ".rs": "Rust",
@@ -39,6 +40,8 @@ def describe(path: str) -> dict:
         "detail_level": ("python_ast_symbols" if ext == ".py"
                          else "js_ts_ast_symbols" if ext in {
                              ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"
+                         } else "cpp_ast_limited" if ext in {
+                             ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx", ".h"
                          } else "git_diff_features_only"),
         "is_build_or_dependency_manifest": name.lower() in MANIFESTS,
     }
@@ -59,12 +62,15 @@ def coverage(changes: list[dict]) -> dict:
         "js_ts_symbol_analyzer_files": sum(
             e["detail_level"] == "js_ts_ast_symbols" for e in entries
         ),
+        "cpp_symbol_analyzer_files": sum(
+            e["detail_level"] == "cpp_ast_limited" for e in entries
+        ),
         "git_diff_only_files": sum(
             e["detail_level"] == "git_diff_features_only" for e in entries
         ),
         "unique_language_labels": sorted({e["language"] for e in entries}),
         "notice": (
             "Language labels are file-extension classification, not AST support. "
-            "Git change statistics work across stacks. Python and JS/TS symbol analyzers are conservative; other languages are Git-only."
+            "Git change statistics work across stacks. Python and JS/TS syntax graphs plus bounded C++ free-function analysis; other languages are Git-only."
         ),
     }

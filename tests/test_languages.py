@@ -23,8 +23,9 @@ def test_mixed_stack_report_does_not_claim_ast_support():
         {"path": "service.rs", "status": "M"},
     ])
     assert result["python_symbol_analyzer_files"] == 1
-    assert result["git_diff_only_files"] == 4
+    assert result["git_diff_only_files"] == 3
     assert result["js_ts_symbol_analyzer_files"] == 1
+    assert result["cpp_symbol_analyzer_files"] == 1
     assert len(result["staged_files"]) == 6
     assert "JS/TS" in result["notice"]
 
@@ -57,8 +58,9 @@ def test_full_mixed_stack_impact_cli(tmp_path):
     git("add", ".")
     report = analyze(tmp_path, include_graph=False)
     scope = report["language_coverage"]
-    assert scope["git_diff_only_files"] == 3
+    assert scope["git_diff_only_files"] == 2
     assert scope["js_ts_symbol_analyzer_files"] == 1
+    assert scope["cpp_symbol_analyzer_files"] == 1
     assert scope["python_symbol_analyzer_files"] == 1
     assert report["staged_files"] == 5
     assert report["features"]["nfiles"] == 5.0
