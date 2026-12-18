@@ -1,0 +1,54 @@
+name: Historical BugsInPy FastAPI test-target replay
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/real_bug_corpus.py"
+      - ".github/workflows/historical-bug-corpus.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout published BugsInPy metadata
+        uses: actions/checkout@v4
+        with:
+          repository: soarsmu/BugsInPy
+          ref: 11c5f1eea954a42132cfd06bf257766a7963e0fd
+          path: external/bugsinpy
+          persist-credentials: false
+      - name: Checkout full FastAPI history for old published bug revisions
+        uses: actions/checkout@v4
+        with:
+          repository: fastapi/fastapi
+          fetch-depth: 0
+          path: external/fastapi-history
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analyzer only; do not install or run FastAPI
+        run: python -m pip install -e .
+      - name: Declare the external checkout disposable and run historical replay
+        run: |
+          touch external/fastapi-history/.patch_docket_disposable_evaluation_checkout
+          python -m patch_docket.real_bug_corpus \
+            --repo external/fastapi-history \
+            --bugsinpy external/bugsinpy \
+            --limit 16 \
+            --min-evaluated 1 \
+            --output artifacts/fastapi_historical_corpus.json
+      - name: Upload historical replay audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: fastapi-real-historical-replay
+          path: artifacts/fastapi_historical_corpus.json
+          retention-days: 30
+          if-no-files-found: error
