@@ -24,7 +24,7 @@ def is_test_file(path: str) -> bool:
     basename = PurePosixPath(path).name.lower()
     return bool(
         TEST_SEGMENT.search(path)
-        or TEST_NAME_TOKEN.search(basename)
+        or (basename.endswith(".sh") and TEST_NAME_TOKEN.search(basename))
         or basename.startswith("test_")
         or basename.endswith(("_test.py", "_test.go", ".test.js", ".spec.js", ".test.ts", ".spec.ts"))
     )

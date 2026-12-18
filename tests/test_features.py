@@ -89,6 +89,6 @@ def test_historical_feature_semantics_go_tests_nested_dirs_and_dotfiles():
 def test_test_name_token_for_shell_script_in_real_history():
     from patch_docket.features import is_test_file
     assert is_test_file("scripts/make/go-test.sh")
-    assert is_test_file("scripts/ci/unit-tests.yml")
+    assert not is_test_file("bamboo-specs/test.yaml")
     assert not is_test_file("scripts/make/go-lint.sh")
     assert not is_test_file("src/latest.go")
