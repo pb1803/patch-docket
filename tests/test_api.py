@@ -37,7 +37,7 @@ def project(tmp_path):
 def test_health_reports_scope(client):
     result = client.get("/api/health")
     assert result.status_code == 200
-    assert result.json()["other_languages"] == "git_diff_only"
+    assert result.json()["other_languages"] == "js_ts_ast_and_git_diff"
 
 
 def test_scan_returns_real_graph_without_modifying_index(client, project):

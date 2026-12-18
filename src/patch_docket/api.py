@@ -21,7 +21,7 @@ from patch_docket.demo import prepare as prepare_demo, fix as fix_demo
 from patch_docket.gitio import GitReadError, root
 from patch_docket.impact import analyze
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 ALLOWED_ORIGINS = (
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -106,7 +106,8 @@ def health() -> dict:
         "mode": "local_read_only",
         "model_optional": True,
         "python_symbol_analysis": True,
-        "other_languages": "git_diff_only",
+        "other_languages": "js_ts_ast_and_git_diff",
+        "javascript_typescript_symbol_analysis": True,
     }
 
 

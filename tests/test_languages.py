@@ -10,6 +10,7 @@ def test_language_capability_is_explicit():
     assert describe("build.gradle")["is_build_or_dependency_manifest"]
     assert describe("package.json")["detail_level"] == "git_diff_features_only"
     assert describe("app.py")["detail_level"] == "python_ast_symbols"
+    assert describe("src/index.tsx")["detail_level"] == "js_ts_ast_symbols"
 
 
 def test_mixed_stack_report_does_not_claim_ast_support():
@@ -22,9 +23,10 @@ def test_mixed_stack_report_does_not_claim_ast_support():
         {"path": "service.rs", "status": "M"},
     ])
     assert result["python_symbol_analyzer_files"] == 1
-    assert result["git_diff_only_files"] == 5
+    assert result["git_diff_only_files"] == 4
+    assert result["js_ts_symbol_analyzer_files"] == 1
     assert len(result["staged_files"]) == 6
-    assert "Python-only" in result["notice"]
+    assert "JS/TS" in result["notice"]
 
 
 def test_full_mixed_stack_impact_cli(tmp_path):
@@ -55,8 +57,9 @@ def test_full_mixed_stack_impact_cli(tmp_path):
     git("add", ".")
     report = analyze(tmp_path, include_graph=False)
     scope = report["language_coverage"]
-    assert scope["git_diff_only_files"] == 4
+    assert scope["git_diff_only_files"] == 3
+    assert scope["js_ts_symbol_analyzer_files"] == 1
     assert scope["python_symbol_analyzer_files"] == 1
     assert report["staged_files"] == 5
     assert report["features"]["nfiles"] == 5.0
-    assert any("structural analysis skipped" in warning for warning in report["warnings"])
+    assert any("lack symbol analysis" in warning for warning in report["warnings"])
