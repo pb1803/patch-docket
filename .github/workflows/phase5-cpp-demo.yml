@@ -1,0 +1,47 @@
+name: C++ real staged-index demo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/cpp_graph.py"
+      - "scripts/phase5_cpp_demo.py"
+      - "tests/test_phase5_cpp_demo.py"
+      - ".github/workflows/phase5-cpp-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Tree-sitter adapters
+        run: python -m pip install -e ".[dev,web,languages]"
+      - name: Stage a real C++ header breaking change
+        run: |
+          python scripts/phase5_cpp_demo.py prepare \
+            --repo "$RUNNER_TEMP/patch-docket-cpp-demo" \
+            --output artifacts/cpp_broken.json
+      - name: Stage repaired callers and verify static warnings disappear
+        run: |
+          python scripts/phase5_cpp_demo.py fix \
+            --repo "$RUNNER_TEMP/patch-docket-cpp-demo" \
+            --output artifacts/cpp_fixed.json
+      - name: Upload real before and after reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase5-cpp-impact-before-after
+          path: |
+            artifacts/cpp_broken.json
+            artifacts/cpp_fixed.json
+          retention-days: 30
+          if-no-files-found: error
+
+# These are static C++ source findings. No compiler or target program is run.
