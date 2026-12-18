@@ -74,7 +74,11 @@ def _check(report: dict, *, broken: bool) -> None:
     if not any(f["file"] == "auth.py" for f in report["findings"]):
         raise AssertionError("Expected changed auth.py function signature")
     affected = {r["file"] for r in report["impacts"]}
-    if not {"service.py", "tests/test_service.py"}.issubset(affected):
+    expected_impacts = ({"service.py", "tests/test_service.py"} if broken
+                        else {"tests/test_service.py"})
+    # Once service.py is itself staged, it is correctly excluded from the
+    # "other affected files" list rather than counted twice.
+    if not expected_impacts.issubset(affected):
         raise AssertionError(f"Missing source-level downstream references: {affected}")
     tests = {r["file"] for r in report["suggested_tests"]}
     if "tests/test_service.py" not in tests:
