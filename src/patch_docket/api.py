@@ -56,7 +56,15 @@ class ScanRequest(BaseModel):
 
 
 def _scan(payload: ScanRequest) -> dict:
-    repository = root(Path(payload.repository_path).expanduser())
+    requested = Path(payload.repository_path).expanduser().resolve()
+    repository = root(requested)
+    # A Git worktree may contain arbitrary nested directories. The local API
+    # accepts only a repository root selected by the user, not an unrelated
+    # temp folder that happens to live under a parent worktree.
+    if requested != repository:
+        raise GitReadError(
+            f"Select the Git repository root ({repository}), not a subdirectory: {requested}"
+        )
     report = analyze(repository, max_hops=payload.max_hops,
                      include_graph=payload.include_graph)
     if payload.model_path:

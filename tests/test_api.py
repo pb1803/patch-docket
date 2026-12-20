@@ -85,6 +85,13 @@ def test_reject_invalid_repo(client, tmp_path):
     assert result.status_code == 404
 
 
+def test_reject_nested_folder_inside_valid_repo(client, project):
+    nested = project / "tests"
+    response = client.post("/api/scan", json={"repository_path": str(nested)})
+    assert response.status_code == 404
+    assert "repository root" in response.json()["detail"]
+
+
 def test_reject_invalid_hops(client, project):
     result = client.post("/api/scan", json={
         "repository_path": str(project), "max_hops": 0,
