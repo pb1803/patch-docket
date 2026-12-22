@@ -1,3 +1,5 @@
+import model from "../../model/risk_v1.json" with { type: "json" };
+import { portableScore } from "../model/scorer.mjs";
 /* Public read-only Vercel endpoint. Not the private Python staged-Git backend.
    No arbitrary URLs, checkouts, repository execution or model deserialization. */
 const LANG = { ".py":"Python", ".ts":"TypeScript", ".tsx":"TypeScript", ".js":"JavaScript",
@@ -145,6 +147,44 @@ async function observedChecks(slug, sha) {
   }
 }
 
+
+function commitFeatures(files) {
+  if (!files.length || files.length > 300) return null;
+  const paths = files.map(f => f.filename).filter(Boolean);
+  if (paths.length !== files.length) return null;
+  // The GitHub API sometimes omits patches for large, binary or truncated
+  // commits. Abstain from ML scoring when a required hunk count is missing.
+  if (files.some(f => f.patch == null && ((f.additions || 0) + (f.deletions || 0)) > 0)) return null;
+  const ext = path => {
+    const name = path.split("/").pop() || "";
+    if (name.startsWith(".") && name.indexOf(".", 1) === -1) return name.toLowerCase();
+    return name.includes(".") ? "." + name.split(".").pop().toLowerCase() : "[no-extension]";
+  };
+  const testFile = path => /(^|\/)(tests?|__tests__)(\/|$)/i.test(path) ||
+    /(^|\/)test_[^/]+|(?:_test\.py|_test\.go|\.test\.js|\.spec\.js|\.test\.ts|\.spec\.ts)$/i.test(path);
+  const additions = files.reduce((sum, f) => sum + (f.additions || 0), 0);
+  const deletions = files.reduce((sum, f) => sum + (f.deletions || 0), 0);
+  const hunks = files.reduce((sum, f) =>
+    sum + ((f.patch || "").match(/^@@@? /gm) || []).length, 0);
+  return {
+    nfiles: paths.length, la: additions, ld: deletions, hunks,
+    ndirs: new Set(paths.map(path => path.includes("/") ? path.split("/").slice(0,-1).join("/") : ".")).size,
+    nexts: new Set(paths.map(ext)).size,
+    test_ratio: paths.filter(testFile).length / paths.length,
+  };
+}
+function observedModelRisk(files) {
+  const features = commitFeatures(files);
+  if (!features) return {
+    status: "abstained", reason: "GitHub commit diff incomplete or truncated; cannot compute all model features."
+  };
+  try {
+    return {status:"scored", ...portableScore(model, features)};
+  } catch (error) {
+    return {status:"abstained", reason: String(error.message)};
+  }
+}
+
 export default async function handler(req,res) {
   res.setHeader("Cache-Control","no-store");
   if (req.method !== "POST") return res.status(405).json({detail:"Use POST"});
@@ -176,6 +216,7 @@ export default async function handler(req,res) {
         url:"https://github.com/" + owner + "/" + repo + "/commit/" + sha,
         stats:{additions:stats.additions || 0,deletions:stats.deletions || 0,files_changed:files.length},
         review:priority(files,stats),
+        model_risk: observedModelRisk(files),
         ci_status: checks.state,
         checks,
       });
@@ -188,7 +229,7 @@ export default async function handler(req,res) {
       assessment:{result:"not_verified",message:"Repository metadata only. Tests/builds/security not verified."},
       limits:["Latest commits sampled; only three check histories inspected",
         "Source imports are a bounded sample, not complete runtime architecture",
-        "GitHub checks reflect their reported conclusions; no project code or model-based failure prediction executed"],
+        "GitHub checks are observed evidence. Optional experimental model scores use historical weak labels, not runtime-failure predictions"],
     });
   } catch (error) {
     return res.status(error.status || 400).json({detail:error.message || "GitHub analysis failed"});
