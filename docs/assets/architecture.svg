@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" role="img" aria-labelledby="a-title a-desc">
+<title id="a-title">Patch Docket deployment and analysis architecture</title>
+<desc id="a-desc">Public GitHub explorer and serverless model API hosted on Vercel; separate local Git staged index analysis on the user's machine; both draw on common static code evidence without executing untrusted repository code.</desc>
+<defs><marker id="arrow" orient="auto" markerWidth="9" markerHeight="9" refX="8" refY="4.5"><path d="M0 0l9 4.5L0 9" fill="none" stroke="#6c7ecc" stroke-width="1.5"/></marker></defs>
+<rect width="1180" height="560" rx="20" fill="#fbfcff"/>
+<text x="42" y="54" font-size="24" font-weight="750" font-family="Inter,Arial" fill="#202c46">Deployment &amp; analysis architecture</text>
+<text x="42" y="81" font-size="13" font-family="Inter,Arial" fill="#77859b">Two independent workflows · GitHub read-only on the hosted side · Git index local on the developer side</text>
+<rect x="42" y="112" width="527" height="386" rx="18" fill="#f4f6ff" stroke="#dbe2fa"/>
+<text x="66" y="145" font-family="Inter,Arial" font-size="16" font-weight="750" fill="#4b5d9c">PUBLIC • Vercel</text>
+<rect x="70" y="171" width="213" height="73" rx="12" fill="#fff" stroke="#ccd5ef"/>
+<text x="176" y="200" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#243553">React Repository Explorer</text>
+<text x="176" y="220" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">GitHub URL • architecture • commits</text>
+<rect x="330" y="171" width="212" height="73" rx="12" fill="#fff" stroke="#ccd5ef"/>
+<text x="436" y="199" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#243553">Vercel Functions</text>
+<text x="436" y="218" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">Bounded GitHub API calls</text>
+<path d="M284 209H326" fill="none" stroke="#788bd5" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="330" y="279" width="212" height="73" rx="12" fill="#fff" stroke="#ccd5ef"/>
+<text x="436" y="306" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#243553">Portable SZZ model</text>
+<text x="436" y="328" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">Parity-tested JSON • research rank</text>
+<rect x="70" y="279" width="213" height="73" rx="12" fill="#fff" stroke="#ccd5ef"/>
+<text x="176" y="306" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#243553">GitHub public API</text>
+<text x="176" y="328" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">Trees • commits • check-runs</text>
+<path d="M436 245V275" fill="none" stroke="#788bd5" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M330 209Q309 209 309 315H287" fill="none" stroke="#788bd5" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="70" y="392" width="472" height="74" rx="11" fill="#e9eeff"/>
+<text x="90" y="416" font-family="Inter,Arial" font-size="13" font-weight="750" fill="#455b9d">Observed evidence</text>
+<text x="90" y="438" font-family="Inter,Arial" font-size="12" fill="#61718f">Source imports • actual upstream checks • experimental risk</text>
+<text x="90" y="455" font-family="Inter,Arial" font-size="11" fill="#8692a9">No clones, test execution, or arbitrary code running</text>
+<rect x="609" y="112" width="529" height="386" rx="18" fill="#f9fafc" stroke="#dce2eb"/>
+<text x="635" y="145" font-family="Inter,Arial" font-size="16" font-weight="750" fill="#5f6b7e">LOCAL • Developer workstation</text>
+<rect x="635" y="171" width="213" height="73" rx="12" fill="#fff" stroke="#dae0e9"/>
+<text x="742" y="199" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#27354e">npm CLI</text>
+<text x="742" y="220" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">patch-docket scan</text>
+<rect x="895" y="171" width="215" height="73" rx="12" fill="#fff" stroke="#dae0e9"/>
+<text x="1002" y="198" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#27354e">Python analysis engine</text>
+<text x="1002" y="219" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">AST • Tree-sitter • impact</text>
+<path d="M850 209H890" fill="none" stroke="#8793a8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="635" y="279" width="213" height="73" rx="12" fill="#fff" stroke="#dae0e9"/>
+<text x="742" y="306" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#27354e">Local Git index</text>
+<text x="742" y="327" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">Staged / tracked blobs</text>
+<rect x="895" y="279" width="215" height="73" rx="12" fill="#fff" stroke="#dae0e9"/>
+<text x="1002" y="307" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="14" fill="#27354e">Impact graph</text>
+<text x="1002" y="329" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#77869b">Evidence • suggested tests</text>
+<path d="M742 245V275" fill="none" stroke="#8793a8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M849 315H890" fill="none" stroke="#8793a8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M1002 245V275" fill="none" stroke="#8793a8" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="635" y="392" width="475" height="74" rx="11" fill="#edf0f5"/>
+<text x="654" y="416" font-family="Inter,Arial" font-size="13" font-weight="750" fill="#536078">Full source-level graph stays local</text>
+<text x="654" y="438" font-family="Inter,Arial" font-size="12" fill="#65758c">Separate Python engine unlocks detailed symbol relationships</text>
+<text x="654" y="455" font-family="Inter,Arial" font-size="11" fill="#8692a9">No automatic upload of local code to the hosted explorer</text>
+<text x="42" y="536" font-family="Inter,Arial" font-size="12" fill="#8c96a7">Static evidence, not proof of runtime correctness or complete service topology.</text>
+</svg>
