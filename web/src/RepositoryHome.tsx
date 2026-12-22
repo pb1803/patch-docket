@@ -21,6 +21,7 @@ function humanDate(raw: string | null): string {
 }
 export default function RepositoryHome() {
   const [localMode, setLocalMode] = useState(false);
+  const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [url, setUrl] = useState("");
   const [report, setReport] = useState<Report | null>(null);
   const [working, setWorking] = useState(false);
@@ -59,7 +60,7 @@ export default function RepositoryHome() {
       <div className="pd-brand"><span className="pd-brandmark"><GitBranch size={16}/></span>patch docket<span className="pd-purple">.</span></div>
       <div className="pd-actions">
         <a href="https://github.com/pb1803/patch-docket" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13}/></a>
-        <button onClick={() => setLocalMode(true)}>Local analysis <ArrowRight size={14}/></button>
+        {isLocalHost ? <button onClick={() => setLocalMode(true)}>Local analysis <ArrowRight size={14}/></button> : <a href="https://github.com/pb1803/patch-docket/blob/main/docs/PHASE5_RELEASE.md" target="_blank" rel="noreferrer">Local engine <ArrowUpRight size={14}/></a>}
       </div>
     </header>
     <main>
@@ -78,7 +79,7 @@ export default function RepositoryHome() {
       {!report && <div className="pd-explain">
         <div><Layers3 size={21}/><strong>Structure</strong><p>Explore folders, languages and frameworks inferred from tracked files.</p></div>
         <div><GitBranch size={21}/><strong>Recent changes</strong><p>Inspect commit sizes, touched files and review signals.</p></div>
-        <div><ShieldCheck size={21}/><strong>Source-level analysis</strong><p>Switch to the local scanner for staged Git and dependency paths.</p></div>
+        <div><ShieldCheck size={21}/><strong>Source-level analysis</strong><p>Use the separately installed local engine for staged Git and dependency paths.</p></div>
       </div>}
       {report && <div className="pd-report">
         <div className="pd-report-title"><div><span className="pd-eyebrow">REPOSITORY REPORT</span><h2>{report.repository.full_name}</h2><p>{report.repository.description || "Public GitHub repository"}</p></div><a href={report.repository.url} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={14}/></a></div>

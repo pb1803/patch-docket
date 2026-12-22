@@ -1,0 +1,52 @@
+# Patch Docket — product handoff and release readiness
+
+## Frontend workflow (public GitHub)
+
+1. Enter `https://github.com/owner/repository` on the landing page.
+2. The API validates the repository root URL, permits only public github.com and requests GitHub's official metadata endpoints.
+3. The backend reads a **bounded** default-branch file tree, manifests and a sample of up to five recent commits.
+4. The report displays a folder-based architecture overview, observed technologies and languages, recent commit messages and metadata-based review indicators.
+5. A clear **NOT VERIFIED** state explains that builds, runtime failures, CI checks, vulnerabilities and full historical changes have not been examined.
+
+**Limitations:** architecture is inferred from directory/manifests, not a fully computed service graph; commit review priority is not the trained SZZ model. GitHub public API limits and large/partial trees affect completeness. 'Any repository' support is best-effort, not a claim of perfect coverage.
+
+## Local engine (full source-level change impact)
+
+Current installed Python entry point: `patch-docket scan --repo . --format text`, after staging work with Git.
+
+From your existing checkout:
+
+```powershell
+git pull origin main
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev,web,languages]"
+python scripts/run_dashboard.py
+```
+
+Local dashboard opens at `http://127.0.0.1:5173`. Use **Local analysis** to reach advanced staged-code reports.
+
+## Model
+
+The histogram gradient boosting model was trained and evaluated against SZZ weak labels (360,463 historical commits from 48 repositories); original repository-disjoint test ROC-AUC 0.8069, AP 0.4071, F1 0.4359. Training and model file provenance are stored in GitHub Actions model artifacts. It is **not** loaded by the public Vercel endpoint and not calibrated as a runtime-failure probability. Optional local inference requires a trusted joblib model artifact.
+
+Do not train until a metric target and independent unseen-project evaluation demonstrate that additional training actually helps. The next useful science work is new labels/observed test outcomes, feature/temporal drift and calibration on fresh repos, not merely longer fitting.
+
+## npm distribution
+
+The `npm/` candidate provides two simple commands *after publication*: `npx patch-docket-cli` for staged Git statistics and `npx patch-docket-cli owner/repo` for a public repo snapshot. It does not bundle Python/Tree-sitter. Tests and `npm pack --dry-run` are automated. Publication needs npm login or trusted publishing and verification of namespace ownership. No registry publication is claimed.
+
+## Testing and evidence
+
+- GitHub `CI`: Python Windows/Linux, API, static adapters and React interaction/build checks.
+- GitHub `Evals`: static positive/negative fixture cases, invalid public URL rejections, review-level checks and stored JSON report; **synthetic** not production accuracy.
+- GitHub `npm package acceptance`: Node test and pack smoke.
+- Historical ML: repo-disjoint SZZ labels, subgroup audits and feature parity reports.
+- Browser deployed on Vercel: independent static frontend and Node public API. Locally staged source never leaves the laptop by default.
+
+## Remaining gates before claiming production-grade analysis
+
+- Independently reviewed real-world bug/call-graph labels and measured precision/recall.
+- Observed test/build failures correlated to historical commits; readiness checks must be a distinct test-runner pipeline.
+- Verified publishing to npm and clean consumer installation.
+- Full end-to-end API rate-limit/large-repo smoke tests under actual hosted limits.
+- Privacy/security and performance review of live deployed services.

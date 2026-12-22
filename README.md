@@ -4,6 +4,28 @@
 
 > **Implemented:** Python, JS/JSX/TS/TSX, and limited C++ syntax-level dependency analysis; FastAPI, React/TypeScript dashboard, staged Git scans, JSON reports, and experimental SZZ risk ranking. Dynamic calls, package aliases and C++ macros/templates/overloads remain unresolved. Scores are not probabilities of runtime failure.
 
+## Public repository explorer — hosted preview
+
+**Public website:** https://patch-docket.vercel.app
+
+Paste a GitHub repository root URL. The explorer reads the public repository tree and samples up to five recent commits, presenting folder/manifest-inferred architecture, changed-file statistics and transparent review-priority heuristics. It never runs third-party source or claims that the repository is bug-free.
+
+The hosted public explorer uses a dedicated Vercel serverless function. The detailed Python/Tree-sitter staged-index scanner is intentionally **local only** and is not deployed as a remote code-execution service.
+
+## Node npm package candidate
+
+The package source is in `npm/`, with the proposed package name `patch-docket-cli`. This is a **standalone zero-dependency Node metadata CLI** (not the Python analyzer). The proposed simple usage, **after npm publication**, is:
+
+```bash
+npx patch-docket-cli
+npx patch-docket-cli psf/requests
+```
+
+The npm acceptance workflow tests and packs the candidate. Actual npm registry publication requires authorized npm ownership/2FA or configuring trusted publishing. The name is not verified as available. See `npm/README.md` and `docs/PRODUCT_READINESS.md`.
+
+## End-stage evaluation
+
+The repeatable evaluation gate `python -m patch_docket.eval_suite` produces an explicitly labeled synthetic static-graph and public-input report in `artifacts/evals/latest.json`. It does not claim real-world impact precision; independent source labels and runtime test observations remain unfinished. See `docs/EVALS.md`.
 ## What is different from Preflight?
 
 - **UnifyCI / Preflight** researches **CI failure** prediction from PR diffs.
