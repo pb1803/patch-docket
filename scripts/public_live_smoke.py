@@ -59,6 +59,7 @@ def run(base: str = "https://patch-docket.vercel.app") -> dict:
             "model_scored": sum(item["model_risk"]["status"] == "scored" for item in commits),
             "model_abstained": sum(item["model_risk"]["status"] == "abstained" for item in commits),
         })
+    print("EXTERNAL ARCHITECTURE EVIDENCE:", json.dumps(results, indent=2))
     if not any(r.get("static_edges", 0) > 0 for r in results):
         raise AssertionError("No externally observed source import edges; architecture needs refinement")
     return {
