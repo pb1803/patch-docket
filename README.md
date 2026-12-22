@@ -26,6 +26,43 @@ The npm acceptance workflow tests and packs the candidate. Actual npm registry p
 ## End-stage evaluation
 
 The repeatable evaluation gate `python -m patch_docket.eval_suite` produces an explicitly labeled synthetic static-graph and public-input report in `artifacts/evals/latest.json`. It does not claim real-world impact precision; independent source labels and runtime test observations remain unfinished. See `docs/EVALS.md`.
+## Resume release: CLI + public explorer + deployed research model
+
+**Public app:** https://patch-docket.vercel.app
+
+### CLI first (copyable from the landing page)
+
+```powershell
+npm install -g github:pb1803/patch-docket
+patch-docket scan
+patch-docket psf/requests
+```
+
+This source installation works **without npm registry publication** and requires Node.js 20+. The lightweight npm CLI shows Git metadata by itself, and automatically uses the locally installed Python analyzer for full staged impact when available.
+
+To inspect an entire tracked source dependency graph (not merely staged changes):
+
+```powershell
+patch-docket architecture
+python -m patch_docket architecture --repo . --format mermaid --output architecture.mmd
+```
+
+The architecture command needs the Python package installed in the active environment. It reads all supported-language Git-index blobs within the existing file-size and file-count caps. The graph is static: it does not prove runtime service topology or resolve all C++/dynamic-language constructs.
+
+### Browser explorer
+
+Paste a public GitHub repository URL. The hosted app displays directory/manifest structure, sampled source-import dependency edges with line evidence, a visual graph, recent commits and observed GitHub Actions check conclusions. The trained model's experimental SZZ ranking is shown separately when all needed diff features are present; otherwise it abstains. No arbitrary repo code is run.
+
+### Deployed ML and external verification
+
+The original historical histogram gradient boosting model was exported from GitHub Actions run 50027655594 to a portable JS tree ensemble. All 256 cross-model parity cases matched exactly (max absolute error 0). The hosted inference service is `https://patch-docket.vercel.app/api/model/score`, and its GET status was independently confirmed as deployed.
+
+[Live external acceptance](https://github.com/pb1803/patch-docket/actions/runs/50996723224) tested two independent repositories: `psf/requests` (37 sampled source import edges) and `pallets/flask` (60 sampled edges), each with three recent commits, observed GitHub check evidence and valid deployed model results. This is a verified **integration contract**, not measured real-world failure-detection accuracy.
+
+**Scientific boundary:** Training used 360,463 historical commits and repository-disjoint SZZ weak labels. No general precision/recall for observed runtime breakage, perfect repository analysis or complete unbounded architecture is claimed.
+
+**Registry publication:** `npm/` is tested and package-ready, but `patch-docket-cli` is not yet published to npm. First publication requires the npm account owner to authenticate and approve 2FA or configure a trusted publishing identity.
+
 ## What is different from Preflight?
 
 - **UnifyCI / Preflight** researches **CI failure** prediction from PR diffs.

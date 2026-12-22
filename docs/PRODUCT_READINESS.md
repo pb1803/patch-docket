@@ -50,3 +50,22 @@ The `npm/` candidate provides two simple commands *after publication*: `npx patc
 - Verified publishing to npm and clean consumer installation.
 - Full end-to-end API rate-limit/large-repo smoke tests under actual hosted limits.
 - Privacy/security and performance review of live deployed services.
+
+## 2026-12-22 — verified end-stage expansion
+
+- Deployed a Vercel public repository explorer with a minimal **CLI-first landing page**. The first screen offers `npm install -g github:pb1803/patch-docket` and copyable `patch-docket scan` / `patch-docket architecture` commands.
+- The browser now samples real source imports (file path, line) and renders a React Flow architecture diagram. Whole tracked static source architecture is available locally through the Python CLI, bounded by existing read limits.
+- GitHub commit reports include actual check-run names, conclusions and links (when accessible), distinct from patch-size review heuristics.
+- The original trained SZZ gradient boosting model is now deployed as a portable JavaScript scorer, verified against the original trained model in 256 parity cases with maximum absolute error 0. This is not a calibrated probability of failure.
+- Live external integration verified on `psf/requests` (37 observed import edges) and `pallets/flask` (60 observed import edges), both returning GitHub check evidence and model results: https://github.com/pb1803/patch-docket/actions/runs/50996723224.
+- The npm CLI package acceptance workflow passed. The GitHub-source install works with a one-line command; actual registry publishing is withheld until npm owner authentication and package-name authorization.
+
+### Do not overstate
+
+Import graphs are static and may not represent runtime services. GitHub check conclusions are observed upstream checks, not full test execution by Patch Docket. Experimental SZZ ranking is not a confirmed bug classifier. External endpoint validation is **not** independently annotated downstream bug ground truth.
+
+### Remaining external release actions
+
+1. The npm account owner publishes the verified package from `npm/` with an npm login, 2FA or trusted publishing; no npm credentials are present in the repository.
+2. Human-reviewed and independently labeled actual-breakage evaluation remains required before calling the model a production failure predictor.
+3. Monorepo-scale and broader multi-ecosystem accuracy/performance/security validation are still research/engineering work and must be reported transparently.

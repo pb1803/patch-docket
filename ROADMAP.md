@@ -66,6 +66,17 @@ Last reviewed: 2026-12-18. This is the **single canonical checklist** for projec
 - [ ] Run large mixed-monorepo RSS/incremental benchmark and full security review.
 - [ ] Publish tagged public release and consider optional private desktop packaging; no public web scanner claimed.
 
+## Final product handoff — VERIFIED CAPABILITIES / OPEN SCIENTIFIC GATES
+- [x] Public CLI-first landing page and copyable GitHub-source npm install.
+- [x] Hosted public GitHub explorer with sampled source dependency graph and GitHub CI check evidence.
+- [x] Local whole-Git-index static source architecture command, even without a staged change.
+- [x] Deployed original portable SZZ model with 256/256 exact numerical parity checks.
+- [x] External hosted contract run against Requests and Flask with nonempty static source graphs.
+- [x] Tested standalone npm package candidate and source-global installation.
+- [ ] npm registry publication (requires authenticated npm publisher).
+- [ ] Independently adjudicated real-world impact precision/recall and observed runtime outcome evaluation.
+- [ ] Unbounded complete architecture for arbitrary ecosystems (not a defensible current claim).
+
 ## Scientific guardrails
 - A *static code reference* is not proof of executed code or breakage.
 - A synthetic index-only change is not a confirmed real-world bug.
