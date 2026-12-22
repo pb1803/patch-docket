@@ -20,10 +20,12 @@ const mock = {
 describe("public repository landing", () => {
   it("shows one search box, no advanced clutter", () => {
     render(<RepositoryHome />);
-    expect(screen.getByRole("heading", { name: /Understand a codebase/i })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Understand what changed/i })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Public GitHub repository URL" })).toBeTruthy();
     expect((screen.getByRole("button", { name: /Analyze repo/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: /Local analysis/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy CLI install command" })).toBeTruthy();
+    expect(screen.getByText("npm install -g github:pb1803/patch-docket")).toBeTruthy();
   });
   it("loads actual API report and preserves honest readiness status", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => mock })));
