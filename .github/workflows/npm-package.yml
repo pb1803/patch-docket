@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "npm/**"
+      - "package.json"
       - ".github/workflows/npm-package.yml"
   pull_request:
     paths:
@@ -31,6 +32,12 @@ jobs:
         working-directory: .
         run: |
           npm install -g .
+          patch-docket --help
+          patch-docket --version
+      - name: Verify the actual copyable GitHub-source installation command
+        working-directory: .
+        run: |
+          npm install -g github:pb1803/patch-docket
           patch-docket --help
           patch-docket --version
       - name: Smoke-test direct executable
