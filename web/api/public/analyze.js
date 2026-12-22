@@ -74,62 +74,80 @@ function priority(files, stats) {
 }
 
 function sourceCandidates(paths) {
-  return paths.filter(p => /\.(py|js|jsx|ts|tsx|cpp|hpp|h)$/.test(p)
+  const eligible = paths.filter(p => /\.(py|js|jsx|ts|tsx|cpp|hpp|h)$/.test(p)
     && !/(^|\/)(tests?|__tests__)\/|\.test\.|\.spec\./i.test(p)
-    && p.split("/").length <= 5).slice(0, 8);
+    && p.split("/").length <= 6);
+  const score = p => (p.startsWith("src/") ? 10 : 0) +
+    (p.includes("/__init__.py") ? 5 : 0) +
+    (/\/(app|core|service|main|index|api)\./.test(p) ? 3 : 0) +
+    (p.endsWith(".py") ? 2 : 0) - p.split("/").length;
+  return eligible.sort((a,b) => score(b) - score(a) || a.localeCompare(b)).slice(0, 12);
+}
+function resolveSourceImport(path, spec, available, extensions) {
+  let candidates = [];
+  if (path.endsWith(".py")) {
+    const origin = path.split("/").slice(0,-1);
+    if (spec.startsWith(".")) {
+      const dots = (spec.match(/^\.+/) || [""])[0].length;
+      for (let i=1; i<dots; i++) origin.pop();
+      const suffix = spec.slice(dots).split(".").filter(Boolean);
+      const stem = [...origin, ...suffix].join("/");
+      candidates = [stem+".py", stem+"/__init__.py"];
+    } else {
+      const stem = spec.replace(/\./g, "/");
+      candidates = [stem+".py", stem+"/__init__.py",
+        "src/"+stem+".py", "src/"+stem+"/__init__.py"];
+    }
+  } else if (spec.startsWith(".") || spec.includes("/")) {
+    const origin = path.split("/").slice(0,-1);
+    for (const part of spec.split("/")) {
+      if (part === "..") origin.pop();
+      else if (part !== "." && part) origin.push(part);
+    }
+    const stem = origin.join("/");
+    candidates = [stem, ...extensions.map(ext => stem+ext),stem+"/index.ts",stem+"/index.js"];
+  }
+  return candidates.find(candidate => available.has(candidate)) || null;
 }
 async function sourceGraph(slug, paths) {
   const sample = sourceCandidates(paths);
   const available = new Set(paths);
-  const edges = [];
-  let inspected = 0;
-  const extensions = [".ts", ".tsx", ".js", ".jsx", ".py", ".cpp", ".hpp", ".h"];
-  for (const path of sample) {
+  const extensions = [".ts",".tsx",".js",".jsx",".py",".cpp",".hpp",".h"];
+  const retrieved = await Promise.all(sample.map(async path => {
     try {
       const result = await github(slug + "/contents/" + path.split("/").map(encodeURIComponent).join("/"));
-      if (result.encoding !== "base64" || result.size > 50000) continue;
-      const source = Buffer.from(result.content, "base64").toString("utf8");
-      inspected++;
-      const expressions = [
-        /(?:^|\n)\s*(?:import\s+[^;\n]+?\s+from\s*|export\s+[^;\n]+?\s+from\s*)["']([^"']+)["']/g,
-        /(?:^|\n)\s*from\s+([\w.]+)\s+import\s+/g,
-        /(?:^|\n)\s*#\s*include\s+"([^"]+)"/g,
-        /(?:^|\n)\s*(?:const|let|var)\s+\w+\s*=\s*require\(["']([^"']+)["']\)/g,
-      ];
-      for (const rx of expressions) {
-        for (const match of source.matchAll(rx)) {
-          const spec = match[1];
-          let candidates = [];
-          if (spec.startsWith(".") || spec.includes("/")) {
-            const origin = path.split("/").slice(0, -1);
-            for (const part of spec.split("/")) {
-              if (part === "..") origin.pop();
-              else if (part !== "." && part) origin.push(part);
-            }
-            const stem = origin.join("/");
-            candidates = [stem, ...extensions.map(ext => stem + ext), stem + "/index.ts", stem + "/index.js"];
-          } else if (path.endsWith(".py")) {
-            const stem = spec.replace(/\./g, "/");
-            candidates = [stem + ".py", stem + "/__init__.py"];
-          }
-          const resolved = candidates.find(p => available.has(p));
-          if (resolved) edges.push({
-            from: path, to: resolved, kind: "static_import",
-            evidence_line: source.slice(0, match.index || 0).split("\n").length,
-          });
-          if (edges.length >= 60) break;
-        }
+      if (result.encoding !== "base64" || result.size > 50000) return null;
+      return {path, source: Buffer.from(result.content,"base64").toString("utf8")};
+    } catch { return null; }
+  }));
+  const edges = [];
+  for (const entry of retrieved) {
+    if (!entry) continue;
+    const {path,source} = entry;
+    const expressions = [
+      /(?:^|\n)\s*(?:import\s+[^;\n]+?\s+from\s*|export\s+[^;\n]+?\s+from\s*)["']([^"']+)["']/g,
+      /(?:^|\n)\s*from\s+([\w.]+)\s+import\s+/g,
+      /(?:^|\n)\s*#\s*include\s+"([^"]+)"/g,
+      /(?:^|\n)\s*(?:const|let|var)\s+\w+\s*=\s*require\(["']([^"']+)["']\)/g,
+    ];
+    for (const expression of expressions) {
+      for (const match of source.matchAll(expression)) {
+        const resolved = resolveSourceImport(path,match[1],available,extensions);
+        if (resolved && resolved !== path) edges.push({
+          from:path,to:resolved,kind:"static_import",
+          evidence_line:source.slice(0,match.index || 0).split("\n").length
+        });
         if (edges.length >= 60) break;
       }
-    } catch {
-      // Private/missing/binary/large source: skip and retain explicit coverage.
+      if (edges.length >= 60) break;
     }
     if (edges.length >= 60) break;
   }
-  return { edges, sources_inspected: inspected,
+  return { edges, sources_inspected: retrieved.filter(Boolean).length,
     eligible_sources_sampled: sample.length,
-    scope: "Observed relative source imports in a bounded sample; not the complete runtime architecture." };
+    scope:"Bounded observed source imports, not complete runtime architecture." };
 }
+
 async function observedChecks(slug, sha) {
   try {
     const result = await github(slug + "/commits/" + sha + "/check-runs", "?per_page=50");
