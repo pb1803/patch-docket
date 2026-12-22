@@ -70,6 +70,81 @@ function priority(files, stats) {
   return { level:score >= 3 ? "higher" : score ? "moderate" : "lower",
     reasons, test_files_touched:testFiles, basis:"Heuristic review priority, not a defect prediction." };
 }
+
+function sourceCandidates(paths) {
+  return paths.filter(p => /\.(py|js|jsx|ts|tsx|cpp|hpp|h)$/.test(p)
+    && !/(^|\/)(tests?|__tests__)\/|\.test\.|\.spec\./i.test(p)
+    && p.split("/").length <= 5).slice(0, 8);
+}
+async function sourceGraph(slug, paths) {
+  const sample = sourceCandidates(paths);
+  const available = new Set(paths);
+  const edges = [];
+  let inspected = 0;
+  const extensions = [".ts", ".tsx", ".js", ".jsx", ".py", ".cpp", ".hpp", ".h"];
+  for (const path of sample) {
+    try {
+      const result = await github(slug + "/contents/" + path.split("/").map(encodeURIComponent).join("/"));
+      if (result.encoding !== "base64" || result.size > 50000) continue;
+      const source = Buffer.from(result.content, "base64").toString("utf8");
+      inspected++;
+      const expressions = [
+        /(?:^|\n)\s*(?:import\s+[^;\n]+?\s+from\s*|export\s+[^;\n]+?\s+from\s*)["']([^"']+)["']/g,
+        /(?:^|\n)\s*from\s+([\w.]+)\s+import\s+/g,
+        /(?:^|\n)\s*#\s*include\s+"([^"]+)"/g,
+        /(?:^|\n)\s*(?:const|let|var)\s+\w+\s*=\s*require\(["']([^"']+)["']\)/g,
+      ];
+      for (const rx of expressions) {
+        for (const match of source.matchAll(rx)) {
+          const spec = match[1];
+          let candidates = [];
+          if (spec.startsWith(".") || spec.includes("/")) {
+            const origin = path.split("/").slice(0, -1);
+            for (const part of spec.split("/")) {
+              if (part === "..") origin.pop();
+              else if (part !== "." && part) origin.push(part);
+            }
+            const stem = origin.join("/");
+            candidates = [stem, ...extensions.map(ext => stem + ext), stem + "/index.ts", stem + "/index.js"];
+          } else if (path.endsWith(".py")) {
+            const stem = spec.replace(/\./g, "/");
+            candidates = [stem + ".py", stem + "/__init__.py"];
+          }
+          const resolved = candidates.find(p => available.has(p));
+          if (resolved) edges.push({
+            from: path, to: resolved, kind: "static_import",
+            evidence_line: source.slice(0, match.index || 0).split("\n").length,
+          });
+          if (edges.length >= 60) break;
+        }
+        if (edges.length >= 60) break;
+      }
+    } catch {
+      // Private/missing/binary/large source: skip and retain explicit coverage.
+    }
+    if (edges.length >= 60) break;
+  }
+  return { edges, sources_inspected: inspected,
+    eligible_sources_sampled: sample.length,
+    scope: "Observed relative source imports in a bounded sample; not the complete runtime architecture." };
+}
+async function observedChecks(slug, sha) {
+  try {
+    const result = await github(slug + "/commits/" + sha + "/check-runs", "?per_page=50");
+    const checks = (result.check_runs || []).slice(0, 50).map(item => ({
+      name: item.name, status: item.status, conclusion: item.conclusion, url: item.html_url,
+    }));
+    const state = !checks.length ? "no_checks_reported" :
+      checks.some(item => ["failure", "timed_out", "cancelled", "action_required"].includes(item.conclusion)) ? "failing_checks_observed" :
+      checks.some(item => item.status !== "completed") ? "pending" :
+      checks.every(item => ["success", "neutral", "skipped"].includes(item.conclusion)) ? "checks_passed" : "unknown";
+    return { state, checks, note: "Observed GitHub checks; application code was not executed here." };
+  } catch {
+    return { state: "unavailable", checks: [],
+      note: "GitHub check evidence unavailable, possibly due to rate limits." };
+  }
+}
+
 export default async function handler(req,res) {
   res.setHeader("Cache-Control","no-store");
   if (req.method !== "POST") return res.status(405).json({detail:"Use POST"});
@@ -84,12 +159,16 @@ export default async function handler(req,res) {
     const tree = await github(slug + "/git/trees/" + encodeURIComponent(info.default_branch), "?recursive=1");
     const tracked = (tree.tree || []).filter(x => x.type === "blob" && typeof x.path === "string").map(x=>x.path);
     const truncated = Boolean(tree.truncated) || tracked.length > 3000;
+    const trackedPaths = tracked.slice(0, 3000);
+    const relationGraph = await sourceGraph(slug, trackedPaths);
     const commits = [];
-    for (const recent of latest) {
+    for (const [index, recent] of latest.entries()) {
       const sha = recent.sha;
       if (!/^[a-f0-9]{40}$/.test(sha)) continue;
       const detail = await github(slug + "/commits/" + sha);
       const files = detail.files || [], stats = detail.stats || {};
+      const checks = index < 3 ? await observedChecks(slug, sha) :
+        { state: "not_checked", checks: [], note: "Only three newest commits sampled for check evidence." };
       commits.push({
         sha,short_sha:sha.slice(0,7),
         message:(recent.commit?.message || "").split("\n")[0].slice(0,180),
@@ -97,17 +176,19 @@ export default async function handler(req,res) {
         url:"https://github.com/" + owner + "/" + repo + "/commit/" + sha,
         stats:{additions:stats.additions || 0,deletions:stats.deletions || 0,files_changed:files.length},
         review:priority(files,stats),
-        ci_status:"not_checked",
+        ci_status: checks.state,
+        checks,
       });
     }
     return res.status(200).json({
       repository:{full_name:owner+"/"+repo,description:info.description || "",name:repo,
         url:"https://github.com/"+owner+"/"+repo,stars:info.stargazers_count || 0,
         default_branch:info.default_branch,archived:Boolean(info.archived)},
-      architecture:architecture(tracked.slice(0,3000),truncated),commits,
+      architecture:{...architecture(trackedPaths,truncated),source_relationships:relationGraph},commits,
       assessment:{result:"not_verified",message:"Repository metadata only. Tests/builds/security not verified."},
-      limits:["Latest commits sampled","Architecture inferred from filenames",
-        "No test execution or model-based failure prediction"],
+      limits:["Latest commits sampled; only three check histories inspected",
+        "Source imports are a bounded sample, not complete runtime architecture",
+        "GitHub checks reflect their reported conclusions; no project code or model-based failure prediction executed"],
     });
   } catch (error) {
     return res.status(error.status || 400).json({detail:error.message || "GitHub analysis failed"});
