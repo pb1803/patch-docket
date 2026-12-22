@@ -76,3 +76,5 @@
 .pd-check-detail span{flex:1;color:#526078}.pd-check-detail strong{font-size:11px}.pd-check-detail a{font-size:11px}
 @media(max-width:900px){.pd-cli-hero{grid-template-columns:1fr;gap:28px;padding:75px 26px}.pd-cli-intro p{max-width:570px}}
 @media(max-width:520px){.pd-cli-hero{padding:60px 19px}.pd-cli-intro h1{font-size:40px}.pd-terminal-card{padding:18px}}
+
+.pd-source-graph{margin-top:23px;border-top:1px solid #e9ecf1;padding-top:20px;display:flex;flex-direction:column;gap:8px}.pd-source-graph>strong{font-size:13px}.pd-source-graph>small{font-size:11px;color:#8491a5}.pd-graph{height:340px;border:1px solid #e8ebf1;border-radius:10px;overflow:hidden;background:#fafbfe}.pd-graph .react-flow__attribution{font-size:8px}
