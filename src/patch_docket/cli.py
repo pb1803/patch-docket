@@ -52,7 +52,7 @@ def predict(features: dict, model_path: Path) -> dict:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="patch-docket")
-    parser.add_argument("--version", action="version", version="0.5.0")
+    parser.add_argument("--version", action="version", version="0.6.0")
     subs = parser.add_subparsers(dest="command", required=True)
     scan = subs.add_parser("scan", help="Inspect staged Git changes and reverse dependencies")
     scan.add_argument("--repo", type=Path, default=Path.cwd())
