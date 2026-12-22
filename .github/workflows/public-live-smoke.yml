@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/public_live_smoke.py'
+      - 'web/api/public/analyze.js'
       - '.github/workflows/public-live-smoke.yml'
 permissions:
   contents: read
