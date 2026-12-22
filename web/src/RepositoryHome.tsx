@@ -6,6 +6,7 @@ import "./repository-home.css";
 type Commit = { sha: string; short_sha: string; message: string; date: string | null; url: string;
   stats: { additions: number; deletions: number; files_changed: number };
   checks?: { state: string; note: string; checks: { name: string; status: string; conclusion: string; url?: string }[] };
+  model_risk?: { status: string; experimental_szz_rank_score?: number; review_band?: string; reason?: string };
   review: { level: string; reasons: string[]; test_files_touched: boolean; basis: string }; };
 type Report = {
   repository: { full_name: string; description: string; url: string; stars: number; default_branch: string };
@@ -22,7 +23,7 @@ function humanDate(raw: string | null): string {
   return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleDateString();
 }
 const INSTALL_COMMAND = "npm install -g github:pb1803/patch-docket";
-const USAGE_COMMAND = "patch-docket --help";
+const USAGE_COMMAND = "patch-docket scan";
 export default function RepositoryHome() {
   const [localMode, setLocalMode] = useState(false);
   const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -86,7 +87,7 @@ export default function RepositoryHome() {
           <div className="pd-command-line"><code>{INSTALL_COMMAND}</code><button aria-label="Copy CLI install command" onClick={() => copyCommand("install")}>{copied === "install" ? <Check size={17}/> : <Copy size={17}/>} {copied === "install" ? "Copied" : "Copy"}</button></div>
           <p>Install directly from GitHub. The npm registry release is pending; this source install works before publication.</p>
           <div className="pd-secondary-command"><span>02 / RUN</span><code>{USAGE_COMMAND}</code><button aria-label="Copy CLI run command" onClick={() => copyCommand("run")}>{copied === "run" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
-          <p className="pd-compiler-note">CLI: Git metadata overview. For source-level Python/JS/TS/C++ graphs, use the local Python engine.</p>
+          <p className="pd-compiler-note">Try <code>patch-docket psf/requests</code> for public commits. The CLI uses the full Python engine automatically when installed in your active environment.</p>
         </div>
       </section>
       <div className="pd-mode-divider"><span>OR EXPLORE A GITHUB REPOSITORY</span></div>
@@ -139,6 +140,7 @@ export default function RepositoryHome() {
             {active && <div className="pd-selected"><strong>Review evidence</strong><p>{active.review.reasons.join(" · ") || "No notable patch-size signals."}</p>
               <small>+{active.stats.additions} / −{active.stats.deletions} lines · CI: {active.checks?.state?.replaceAll("_", " ") || "not checked"}</small>
               {active.checks?.checks?.slice(0, 8).map((check, index) => <div className="pd-check-detail" key={index}><span>{check.name}</span><strong>{check.conclusion || check.status}</strong>{check.url && <a href={check.url} target="_blank" rel="noreferrer">Evidence <ArrowUpRight size={12}/></a>}</div>)}
+              {active.model_risk && <div className="pd-model-evidence"><strong>Trained model</strong>{active.model_risk.status === "scored" ? <p>Experimental SZZ review rank: {active.model_risk.experimental_szz_rank_score?.toFixed(3)} · {active.model_risk.review_band?.replaceAll("_", " ")}</p> : <p>Model abstained: {active.model_risk.reason}</p>}<small>Weak historical labels; not a runtime-failure probability.</small></div>}
               <p>Observed check results do not guarantee complete runtime correctness.</p>
               <a target="_blank" rel="noreferrer" href={active.url}>View original commit <ArrowUpRight size={13}/></a>
             </div>}
