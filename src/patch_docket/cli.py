@@ -10,6 +10,7 @@ from pathlib import Path
 from patch_docket.features import MODEL_FEATURE_COLUMNS, add_derived_features, parse_patch
 from patch_docket.gitio import GitReadError, git, root
 from patch_docket.impact import analyze, format_text
+from patch_docket.architecture import analyze_architecture, to_mermaid
 
 
 def scan_staged(cwd: Path | None = None) -> dict:
@@ -60,9 +61,21 @@ def main(argv=None) -> int:
     scan.add_argument("--output", "-o", type=Path, help="Write JSON report to a file")
     scan.add_argument("--max-hops", type=int, default=5, help="1..12; default 5")
     scan.add_argument("--no-graph", action="store_true", help="Omit full graph from JSON")
+    architecture = subs.add_parser("architecture", help="Trace all tracked supported source modules, no staged changes needed")
+    architecture.add_argument("--repo", type=Path, default=Path.cwd())
+    architecture.add_argument("--format", choices=("json", "mermaid"), default="json")
+    architecture.add_argument("--output", "-o", type=Path)
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "architecture":
+            report = analyze_architecture(args.repo)
+            output = to_mermaid(report) if args.format == "mermaid" else json.dumps(report, indent=2)
+            if args.output:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(output + ("" if output.endswith("\n") else "\n"), encoding="utf8")
+            print(output)
+            return 0
         report = analyze(args.repo, max_hops=args.max_hops, include_graph=not args.no_graph)
         if args.model and report["staged_files"]:
             report["prediction"] = predict(report["features"], args.model)
