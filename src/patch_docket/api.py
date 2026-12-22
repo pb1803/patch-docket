@@ -159,7 +159,7 @@ def public_analyze(payload: PublicAnalyzeRequest) -> dict:
         raise HTTPException(status_code=429, detail="Two scans already running")
     try:
         return analyze_public(payload.repository_url,
-                              max_commits=payload.recent_commits)
+                              max_commits=payload.recent_commits, deep=True)
     except PublicRepositoryError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
     except (OSError, ValueError, __import__("requests").RequestException) as exc:

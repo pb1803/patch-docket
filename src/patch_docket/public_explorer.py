@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import PurePosixPath
 import re
+import base64
 from urllib.parse import urlparse
 
 import requests
@@ -174,7 +175,94 @@ def classify_commit(files: list[dict], stats: dict) -> dict:
     }
 
 
-def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS) -> dict:
+
+SOURCE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".jsx", ".cpp", ".hpp", ".h")
+SOURCE_IMPORTS = re.compile(
+    r'^\s*(?:from\s+([A-Za-z0-9_.]+)\s+import\s+|'
+    r'import\s+([A-Za-z0-9_.]+)(?:\s|$)|'
+    r'import\s+.+?\s+from\s+["\x27]([^"\x27]+)["\x27]|'
+    r'(?:import|require)\s*\(\s*["\x27]([^"\x27]+)["\x27]\s*\)|'
+    r'#\s*include\s+"([^"]+)")',
+    re.MULTILINE,
+)
+
+
+def source_relationships(paths: list[str], api: str, session) -> dict:
+    """Bounded source-evidenced imports; never claim complete architecture."""
+    candidates = [p for p in paths if p.endswith(SOURCE_EXTENSIONS)
+                  and not is_test(p) and p.count("/") <= 4][:8]
+    selected = set(paths)
+    relations, inspected = [], 0
+    for path in candidates:
+        try:
+            result = _get(session, api + "/contents/" + path)
+            if not isinstance(result, dict) or result.get("encoding") != "base64":
+                continue
+            blob = base64.b64decode(result.get("content", ""), validate=False)
+            if len(blob) > 50_000:
+                continue
+            code = blob.decode("utf-8", "replace")
+        except (PublicRepositoryError, OSError, ValueError):
+            continue
+        inspected += 1
+        for match in SOURCE_IMPORTS.finditer(code):
+            spec = next((name for name in match.groups() if name), "")
+            targets = []
+            if spec.startswith(".") or "/" in spec:
+                import posixpath
+                stem = posixpath.normpath(posixpath.join(posixpath.dirname(path), spec))
+                targets = [stem, *[stem + ext for ext in SOURCE_EXTENSIONS],
+                           stem + "/index.ts", stem + "/index.js"]
+            elif path.endswith(".py"):
+                stem = spec.replace(".", "/")
+                targets = [stem + ".py", stem + "/__init__.py"]
+            exact = next((candidate for candidate in targets if candidate in selected), None)
+            if exact:
+                relations.append({"from": path, "to": exact,
+                                  "kind": "static_import",
+                                  "evidence_line": code.count("\n", 0, match.start()) + 1})
+            if len(relations) >= 60:
+                break
+        if len(relations) >= 60:
+            break
+    return {"edges": relations, "sources_inspected": inspected,
+            "eligible_sources_sampled": len(candidates),
+            "scope": "Bounded directly observed source import strings; not full runtime architecture."}
+
+
+def github_checks(api: str, sha: str, session) -> dict:
+    """Observed GitHub check runs, distinct from inferred risk."""
+    try:
+        runs = _get(session, api + "/commits/" + sha + "/check-runs",
+                    {"per_page": 50})
+        if not isinstance(runs, dict):
+            return {"state": "unknown", "checks": [], "note": "Check data unavailable"}
+        checks = []
+        for item in runs.get("check_runs", [])[:50]:
+            status, conclusion = item.get("status"), item.get("conclusion")
+            checks.append({"name": str(item.get("name") or "")[:100],
+                           "status": status, "conclusion": conclusion,
+                           "url": item.get("html_url")})
+        if not checks:
+            state = "no_checks_reported"
+        elif any(c["conclusion"] in {"failure", "timed_out", "cancelled", "action_required"}
+                 for c in checks):
+            state = "failing_checks_observed"
+        elif any(c["status"] != "completed" for c in checks):
+            state = "pending"
+        elif all(c["conclusion"] in {"success", "neutral", "skipped"} for c in checks):
+            state = "checks_passed"
+        else:
+            state = "unknown"
+        return {"state": state, "checks": checks,
+                "note": "Reported GitHub check runs; not independently executed tests."}
+    except PublicRepositoryError:
+        return {"state": "unavailable", "checks": [],
+                "note": "GitHub check data unavailable, possibly due to rate limits."}
+
+
+def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS,
+                   deep: bool = False) -> dict:
     owner, name = parse_repository(value)
     max_commits = max(1, min(int(max_commits), MAX_COMMITS))
     client = session or requests.Session()
@@ -200,8 +288,12 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS) 
                  e.get("type") == "blob" and isinstance(e.get("path"), str)]
     truncated = bool(tree.get("truncated")) or len(all_blobs) > MAX_FILES
     paths = all_blobs[:MAX_FILES]
+    graph = source_relationships(paths, api, client) if deep else {
+        "edges": [], "sources_inspected": 0, "eligible_sources_sampled": 0,
+        "scope": "Source import inspection not requested."
+    }
     commits = []
-    for item in recent:
+    for index, item in enumerate(recent):
         if not isinstance(item, dict):
             continue
         sha = item.get("sha")
@@ -233,6 +325,8 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS) 
             "review": classify_commit(patch_files, stats),
             "commit_signature_verified": checks.get("verified") if isinstance(checks, dict) else None,
             "ci_status": "not_checked",
+            "checks": github_checks(api, sha, client) if deep and index < 3 else {
+                "state": "not_checked", "checks": [], "note": "Commit checks not requested."},
         })
     return {
         "repository": {
@@ -244,7 +338,7 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS) 
             "updated_at": info.get("pushed_at"),
             "archived": bool(info.get("archived")),
         },
-        "architecture": architecture(paths, truncated),
+        "architecture": {**architecture(paths, truncated), "source_relationships": graph},
         "commits": commits,
         "assessment": {
             "result": "not_verified",
@@ -254,6 +348,7 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS) 
         },
         "limits": [
             "Only the most recent commits are sampled; full history is not audited.",
+            "Only the newest three commits have GitHub check-run evidence inspected.",
             "Architecture is inferred from tracked paths and manifests, not an execution graph.",
             "Review priority is a transparent heuristic, not a trained-model score.",
             "GitHub API availability and rate limits may restrict public inspection.",
