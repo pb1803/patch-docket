@@ -1,0 +1,22 @@
+{
+  "name": "patch-docket-cli",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Local CLI from source checkout; npm registry release pending",
+  "type": "module",
+  "bin": {
+    "patch-docket": "npm/bin/patch-docket.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test npm/test/*.test.mjs"
+  },
+  "license": "MIT",
+  "files": [
+    "npm/bin/",
+    "README.md",
+    "LICENSE"
+  ]
+}
