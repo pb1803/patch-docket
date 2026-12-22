@@ -1,0 +1,117 @@
+import { useState, type FormEvent } from "react";
+import { ArrowRight, ArrowUpRight, GitBranch, Layers3, Search, ShieldCheck } from "lucide-react";
+import AdvancedApp from "./App";
+import "./repository-home.css";
+
+type Commit = { sha: string; short_sha: string; message: string; date: string | null; url: string;
+  stats: { additions: number; deletions: number; files_changed: number };
+  review: { level: string; reasons: string[]; test_files_touched: boolean; basis: string }; };
+type Report = {
+  repository: { full_name: string; description: string; url: string; stars: number; default_branch: string };
+  architecture: { tracked_file_count: number; tree_truncated: boolean; technologies: string[];
+    languages: { name: string; files: number }[];
+    components: { name: string; file_count: number; languages: string[] }[] };
+  commits: Commit[];
+  assessment: { result: string; message: string };
+};
+function humanDate(raw: string | null): string {
+  if (!raw) return "Unknown date";
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleDateString();
+}
+export default function RepositoryHome() {
+  const [localMode, setLocalMode] = useState(false);
+  const [url, setUrl] = useState("");
+  const [report, setReport] = useState<Report | null>(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState("");
+  if (localMode) return <div className="pd-advanced">
+    <button className="pd-return" onClick={() => setLocalMode(false)}>← Repository explorer</button>
+    <AdvancedApp />
+  </div>;
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    if (!url.trim()) return;
+    setWorking(true); setError(""); setReport(null); setSelected("");
+    try {
+      const response = await fetch("/api/public/analyze", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repository_url: url.trim(), recent_commits: 5 }),
+      });
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        const detail = result && typeof result === "object" && "detail" in result
+          ? String((result as { detail: unknown }).detail) : "GitHub request failed";
+        throw new Error(detail);
+      }
+      if (!result || typeof result !== "object" || !("architecture" in result) || !("commits" in result)) {
+        throw new Error("Unexpected report returned from the server");
+      }
+      setReport(result as Report);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to analyze repository");
+    } finally { setWorking(false); }
+  }
+  const active = report?.commits.find(commit => commit.sha === selected);
+  return <div className="pd-public">
+    <header className="pd-nav">
+      <div className="pd-brand"><span className="pd-brandmark"><GitBranch size={16}/></span>patch docket<span className="pd-purple">.</span></div>
+      <div className="pd-actions">
+        <a href="https://github.com/pb1803/patch-docket" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13}/></a>
+        <button onClick={() => setLocalMode(true)}>Local analysis <ArrowRight size={14}/></button>
+      </div>
+    </header>
+    <main>
+      <section className="pd-hero">
+        <span className="pd-kicker">REPOSITORY INTELLIGENCE</span>
+        <h1>Understand a codebase.<span>Before you change it.</span></h1>
+        <p>Explore how a public GitHub project is organized, and find recent changes worth reviewing.</p>
+        <form className="pd-search" onSubmit={search}>
+          <Search size={20}/>
+          <input aria-label="Public GitHub repository URL" placeholder="Paste any public GitHub repository URL" value={url} onChange={e => setUrl(e.target.value)}/>
+          <button type="submit" disabled={!url.trim() || working}>{working ? "Analyzing…" : "Analyze repo"} <ArrowRight size={16}/></button>
+        </form>
+        <div className="pd-privacy"><ShieldCheck size={14}/> Public repositories only · Read-only · Never executes project code</div>
+        {error && <div className="pd-error" role="alert">{error}</div>}
+      </section>
+      {!report && <div className="pd-explain">
+        <div><Layers3 size={21}/><strong>Structure</strong><p>Explore folders, languages and frameworks inferred from tracked files.</p></div>
+        <div><GitBranch size={21}/><strong>Recent changes</strong><p>Inspect commit sizes, touched files and review signals.</p></div>
+        <div><ShieldCheck size={21}/><strong>Source-level analysis</strong><p>Switch to the local scanner for staged Git and dependency paths.</p></div>
+      </div>}
+      {report && <div className="pd-report">
+        <div className="pd-report-title"><div><span className="pd-eyebrow">REPOSITORY REPORT</span><h2>{report.repository.full_name}</h2><p>{report.repository.description || "Public GitHub repository"}</p></div><a href={report.repository.url} target="_blank" rel="noreferrer">Open on GitHub <ArrowUpRight size={14}/></a></div>
+        <div className="pd-stats">
+          <div><span>Files inspected</span><strong>{report.architecture.tracked_file_count}{report.architecture.tree_truncated ? "+" : ""}</strong></div>
+          <div><span>Languages</span><strong>{report.architecture.languages.length}</strong></div>
+          <div><span>Commits sampled</span><strong>{report.commits.length}</strong></div>
+          <div><span>GitHub stars</span><strong>{report.repository.stars}</strong></div>
+        </div>
+        <div className="pd-columns">
+          <section className="pd-panel"><span className="pd-eyebrow">01 / PROJECT STRUCTURE</span><h3>Architecture overview</h3>
+            <p className="pd-hint">Inferred from folders and manifest files, not verified runtime connections.</p>
+            <div className="pd-tags">{report.architecture.technologies.map(t => <span key={t}>{t}</span>)}</div>
+            {report.architecture.components.map(folder => <div className="pd-folder" key={folder.name}>
+              <Layers3 size={17}/><div><strong>{folder.name}</strong><small>{folder.languages.join(", ") || "Mixed file types"}</small></div><span>{folder.file_count} files</span>
+            </div>)}
+            {report.architecture.tree_truncated && <p className="pd-caution">Large repository: only a partial file tree was inspected.</p>}
+          </section>
+          <section className="pd-panel"><span className="pd-eyebrow">02 / CHANGE HISTORY</span><h3>Recent commits</h3>
+            <p className="pd-hint">Transparent metadata-based review priority, not an ML failure prediction.</p>
+            {report.commits.map(commit => <button className="pd-commit" key={commit.sha} onClick={() => setSelected(selected === commit.sha ? "" : commit.sha)} aria-expanded={selected === commit.sha}>
+              <div><strong>{commit.message}</strong><small>{commit.short_sha} · {humanDate(commit.date)} · {commit.stats.files_changed} files</small></div>
+              <span>{commit.review.level} review</span>
+            </button>)}
+            {active && <div className="pd-selected"><strong>Review evidence</strong><p>{active.review.reasons.join(" · ") || "No notable patch-size signals."}</p>
+              <small>+{active.stats.additions} / −{active.stats.deletions} lines · CI not checked</small>
+              <a target="_blank" rel="noreferrer" href={active.url}>View original commit <ArrowUpRight size={13}/></a>
+            </div>}
+          </section>
+        </div>
+        <div className="pd-notice"><ShieldCheck size={20}/><div><strong>Release readiness: not verified</strong><p>The explorer does not run builds, tests or vulnerability scans. A commit review indicator is not evidence of an actual error.</p></div></div>
+      </div>}
+    </main>
+    <footer className="pd-footer"><span>PATCH DOCKET</span><span>Evidence first. No imaginary guarantees.</span></footer>
+  </div>;
+}

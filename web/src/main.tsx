@@ -8,7 +8,7 @@ import "@fontsource/manrope/700.css";
 import "@fontsource/manrope/800.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
+import App from "./RepositoryHome";
 import "./styles.css";
 import "@xyflow/react/dist/style.css";
 
