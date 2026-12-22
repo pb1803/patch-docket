@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight, Copy, Check, Terminal, GitBranch, Layers3, Search, ShieldCheck } from "lucide-react";
 import AdvancedApp from "./App";
+import PublicArchitectureGraph from "./PublicArchitectureGraph";
 import "./repository-home.css";
 
 type Commit = { sha: string; short_sha: string; message: string; date: string | null; url: string;
@@ -123,6 +124,7 @@ export default function RepositoryHome() {
             {report.architecture.components.map(folder => <div className="pd-folder" key={folder.name}>
               <Layers3 size={17}/><div><strong>{folder.name}</strong><small>{folder.languages.join(", ") || "Mixed file types"}</small></div><span>{folder.file_count} files</span>
             </div>)}
+            {report.architecture.source_relationships?.edges?.length ? <div className="pd-source-graph"><strong>Source dependency diagram</strong><small>Static imports in sampled files, not runtime service topology.</small><PublicArchitectureGraph relations={report.architecture.source_relationships.edges}/></div> : null}
             {report.architecture.source_relationships && <div className="pd-relationships">
               <strong>Observed source relationships</strong>
               <small>{report.architecture.source_relationships.sources_inspected} source files inspected · bounded sample</small>
