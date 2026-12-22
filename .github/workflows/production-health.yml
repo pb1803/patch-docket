@@ -1,5 +1,9 @@
 name: Production health monitor (not a keep-alive)
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/production-health.yml"
   schedule:
     - cron: "37 4 * * *"
   workflow_dispatch:
