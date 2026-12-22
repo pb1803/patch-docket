@@ -67,15 +67,23 @@ export async function main(argv = process.argv.slice(2)) {
   const parsed = parseArgs(argv);
   if (parsed.mode === "help") {
     console.log("Patch Docket — concise repository intelligence");
-    console.log("  npx patch-docket-cli                   Show staged Git changes in the current folder");
-    console.log("  npx patch-docket-cli owner/repository  Inspect a public GitHub project");
-    console.log("  npx patch-docket-cli --help            Show commands");
-    console.log("  Detailed Python AST/JS/TS/C++ impact: install patch-docket Python engine.");
+    console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)");
+    console.log("  patch-docket owner/repository         Inspect a public GitHub project");
+    console.log("  patch-docket --help                   Show commands");
+    console.log("  Source-level Python/JS/TS/C++ impact: install the Python engine for full output.");
     return 0;
   }
   if (parsed.mode === "version") { console.log("0.6.0"); return 0; }
   if (parsed.mode === "invalid") throw new Error("Run npx patch-docket-cli --help");
   if (parsed.mode === "scan") {
+    // When the real Python source engine is installed in the active venv,
+    // use its richer report; otherwise remain a dependency-free Git tool.
+    const engine = spawnSync("python", ["-m", "patch_docket", "scan", "--repo", ".", "--format", "text"],
+      { encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 8_000_000 });
+    if (engine.status === 0 && engine.stdout) {
+      process.stdout.write(engine.stdout);
+      return 0;
+    }
     const result = localSnapshot();
     console.log("Patch Docket — staged Git overview");
     console.log("Repository:", result.root);

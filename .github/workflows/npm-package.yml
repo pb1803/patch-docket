@@ -27,6 +27,12 @@ jobs:
         run: npm test
       - name: Inspect publish tarball
         run: npm pack --dry-run --json
+      - name: Verify root GitHub CLI install works before registry publishing
+        working-directory: .
+        run: |
+          npm install -g .
+          patch-docket --help
+          patch-docket --version
       - name: Smoke-test direct executable
         run: |
           node bin/patch-docket.mjs --help
