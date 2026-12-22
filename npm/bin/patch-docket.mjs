@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 
 export function parseArgs(argv) {
   if (!argv.length || argv[0] === "scan") return { mode: "scan" };
+  if (argv[0] === "architecture") return { mode: "architecture" };
   if (["--help", "-h", "help"].includes(argv[0])) return { mode: "help" };
   if (["--version", "-v"].includes(argv[0])) return { mode: "version" };
   if (argv.length === 1 && /^(https:\/\/github\.com\/|[a-zA-Z0-9_.-]+\/)/.test(argv[0]))
@@ -68,6 +69,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (parsed.mode === "help") {
     console.log("Patch Docket — concise repository intelligence");
     console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)");
+    console.log("  patch-docket architecture             Full tracked source graph (Python engine required)");
     console.log("  patch-docket owner/repository         Inspect a public GitHub project");
     console.log("  patch-docket --help                   Show commands");
     console.log("  Source-level Python/JS/TS/C++ impact: install the Python engine for full output.");
@@ -75,6 +77,14 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (parsed.mode === "version") { console.log("0.6.0"); return 0; }
   if (parsed.mode === "invalid") throw new Error("Run npx patch-docket-cli --help");
+  if (parsed.mode === "architecture") {
+    const args = ["-m", "patch_docket", "architecture", "--repo", ".", "--format", "mermaid"];
+    const run = spawnSync("python", args, { encoding: "utf8", windowsHide: true,
+      timeout: 90000, maxBuffer: 8_000_000 });
+    if (run.status !== 0) throw Error("Full architecture requires the Python engine. Install it with pip install patch-docket[languages]");
+    process.stdout.write(run.stdout);
+    return 0;
+  }
   if (parsed.mode === "scan") {
     // When the real Python source engine is installed in the active venv,
     // use its richer report; otherwise remain a dependency-free Git tool.

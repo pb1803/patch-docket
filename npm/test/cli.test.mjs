@@ -6,6 +6,7 @@ describe("npm CLI contract", () => {
   it("defaults to simple staged scan", () => {
     assert.deepEqual(parseArgs([]), { mode: "scan" });
     assert.deepEqual(parseArgs(["scan"]), { mode: "scan" });
+    assert.deepEqual(parseArgs(["architecture"]), { mode: "architecture" });
     assert.equal(parseArgs(["--help"]).mode, "help");
   });
   it("rejects unsafe GitHub inputs", () => {
