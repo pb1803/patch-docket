@@ -131,6 +131,10 @@ Source: [Model results and data provenance](docs/RESULTS.md).
 
 The model was selected using the validation set and evaluated on repositories absent from training and validation. **These metrics are not accuracy estimates for actual runtime failures or an arbitrary current pull request.**
 
+### Independent external CI-outcome result — important limitation
+
+In a separate [external CI proxy evaluation](docs/EXTERNAL_CI_EVAL.md), **40 recent commits** across four independent projects were examined, of which **33** had both a completed observed GitHub check outcome and complete model features. Against this **different CI-outcome proxy target**, the historical SZZ model measured **ROC-AUC 0.4596 and F1 0.0** at its original SZZ validation threshold. This is **negative evidence** for its use as a CI failure predictor. The website must therefore treat model ranks as optional research context, and **never** conclude that a commit is safe or unsafe solely from this score.
+
 ### Deployment and real-repository integration
 
 - The deployed portable model passed **256 exact scoring parity cases** against its original training artifact; maximum absolute error was **0**.
@@ -206,7 +210,7 @@ CI checks Windows/Linux Python tests, frontend tests/build, packaging, npm sourc
 
 **Render:** A separate Render service is not provisioned because it would duplicate the already deployed inference service; a free Render service would also have idle spin-down. If a persistent Python API is needed later, choose an appropriate always-on paid service with an explicit budget and deploy only after securing/isolating repository access. No artificial keep-alive pings are configured.
 
-For a complete release checklist, model scope and hosting boundaries see [Product readiness](docs/PRODUCT_READINESS.md), [Evaluations](docs/EVALS.md), and [Roadmap](ROADMAP.md).
+For a complete release checklist, model scope and hosting boundaries see [Deployment](docs/DEPLOYMENT.md), [Product readiness](docs/PRODUCT_READINESS.md), [External CI evaluation](docs/EXTERNAL_CI_EVAL.md), [Evaluations](docs/EVALS.md), and [Roadmap](ROADMAP.md).
 
 ## Repository structure
 
