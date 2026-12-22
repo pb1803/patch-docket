@@ -25,6 +25,7 @@ function humanDate(raw: string | null): string {
 }
 const INSTALL_COMMAND = "npm install -g github:pb1803/patch-docket";
 const USAGE_COMMAND = "patch-docket scan";
+const ARCHITECTURE_COMMAND = "patch-docket architecture";
 export default function RepositoryHome() {
   const [localMode, setLocalMode] = useState(false);
   const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -33,10 +34,10 @@ export default function RepositoryHome() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState("");
-  const [copied, setCopied] = useState<"install" | "run" | null>(null);
-  async function copyCommand(kind: "install" | "run") {
+  const [copied, setCopied] = useState<"install" | "run" | "architecture" | null>(null);
+  async function copyCommand(kind: "install" | "run" | "architecture") {
     try {
-      await navigator.clipboard.writeText(kind === "install" ? INSTALL_COMMAND : USAGE_COMMAND);
+      await navigator.clipboard.writeText(kind === "install" ? INSTALL_COMMAND : kind === "run" ? USAGE_COMMAND : ARCHITECTURE_COMMAND);
       setCopied(kind);
     } catch { setError("Clipboard permission denied. Select and copy the command manually."); }
   }
@@ -88,6 +89,7 @@ export default function RepositoryHome() {
           <div className="pd-command-line"><code>{INSTALL_COMMAND}</code><button aria-label="Copy CLI install command" onClick={() => copyCommand("install")}>{copied === "install" ? <Check size={17}/> : <Copy size={17}/>} {copied === "install" ? "Copied" : "Copy"}</button></div>
           <p>Install directly from GitHub. The npm registry release is pending; this source install works before publication.</p>
           <div className="pd-secondary-command"><span>02 / RUN</span><code>{USAGE_COMMAND}</code><button aria-label="Copy CLI run command" onClick={() => copyCommand("run")}>{copied === "run" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
+          <div className="pd-secondary-command"><span>03 / ARCHITECTURE</span><code>{ARCHITECTURE_COMMAND}</code><button aria-label="Copy architecture command" onClick={() => copyCommand("architecture")}>{copied === "architecture" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
           <p className="pd-compiler-note">Try <code>patch-docket psf/requests</code> for public commits. The CLI uses the full Python engine automatically when installed in your active environment.</p>
         </div>
       </section>
