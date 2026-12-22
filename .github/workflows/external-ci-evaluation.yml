@@ -1,0 +1,32 @@
+name: Independent external CI-outcome proxy evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      commits_per_repo:
+        description: "Recent commits per independent public repository"
+        required: false
+        default: '20'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests pytest
+      - name: Verify metric contracts and abstention
+        run: python -m pytest tests/test_external_ci_evaluation.py -q
+      - name: Evaluate observed CI outcomes on unseen public repositories
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/external_ci_evaluation.py --commits-per-repo ${{ inputs.commits_per_repo || '20' }} --output artifacts/evals/external_ci_proxy.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-ci-proxy-eval
+          path: artifacts/evals/external_ci_proxy.json
+          retention-days: 30
