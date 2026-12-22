@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import ReactFlow, { Background, Controls, MarkerType, type Edge, type Node } from "@xyflow/react";
+import { ReactFlow, Background, Controls, MarkerType, type Edge, type Node } from "@xyflow/react";
 
 export type SourceRelation = { from: string; to: string; evidence_line: number };
 export default function PublicArchitectureGraph({ relations }: { relations: SourceRelation[] }) {
