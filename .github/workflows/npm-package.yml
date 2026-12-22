@@ -1,0 +1,34 @@
+name: npm package acceptance (no auto-publish)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "npm/**"
+      - ".github/workflows/npm-package.yml"
+  pull_request:
+    paths:
+      - "npm/**"
+      - ".github/workflows/npm-package.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate CLI and user inputs
+        run: npm test
+      - name: Inspect publish tarball
+        run: npm pack --dry-run --json
+      - name: Smoke-test direct executable
+        run: |
+          node bin/patch-docket.mjs --help
+          node bin/patch-docket.mjs --version
+# Actual registry publishing requires explicit authenticated npm ownership.

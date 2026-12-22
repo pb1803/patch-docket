@@ -1,0 +1,36 @@
+{
+  "name": "patch-docket-cli",
+  "version": "0.6.0",
+  "description": "Read-only Git change overview and public GitHub repository explorer",
+  "type": "module",
+  "bin": {
+    "patch-docket": "./bin/patch-docket.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pb1803/patch-docket.git",
+    "directory": "npm"
+  },
+  "keywords": [
+    "git",
+    "code-review",
+    "repository-analysis",
+    "change-impact"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
