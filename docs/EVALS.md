@@ -25,3 +25,9 @@ Github Actions workflow `evals.yml` runs the suite on source changes and uploads
 5. Ensure any deployment safely handles API rate limits, resource quotas and code provenance.
 
 **No classifier is perfect.** The existing trained model is an optional experimental SZZ risk ranker; public-repository metadata triage is currently deterministic, not model inference.
+
+## Independent external CI-outcome evaluation (completed December 22, 2026)
+
+[External evaluation run and raw JSON](https://github.com/pb1803/patch-docket/actions/runs/51115207200) evaluated 40 recent commits across four independent public repositories. 33 received both usable check-outcome labels and complete model features. The original model achieved **ROC-AUC 0.4596 and F1 0.0** against this *different* CI-outcome proxy. This is negative evidence for generalizing the SZZ model to CI-failure predictions. It does not measure actual defect-label precision/recall. Full cohort, missingness, confusion matrix and interpretation: [EXTERNAL_CI_EVAL.md](EXTERNAL_CI_EVAL.md).
+
+Do not advertise SZZ model scores as a production release gate. **The external evaluation is complete as a scoped proxy experiment, but human-labeled defect validation remains an unfulfilled scientific requirement rather than a metric to invent.**

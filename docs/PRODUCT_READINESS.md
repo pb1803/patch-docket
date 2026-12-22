@@ -69,3 +69,11 @@ Import graphs are static and may not represent runtime services. GitHub check co
 1. The npm account owner publishes the verified package from `npm/` with an npm login, 2FA or trusted publishing; no npm credentials are present in the repository.
 2. Human-reviewed and independently labeled actual-breakage evaluation remains required before calling the model a production failure predictor.
 3. Monorepo-scale and broader multi-ecosystem accuracy/performance/security validation are still research/engineering work and must be reported transparently.
+
+## Final external evaluation and deployment note (2026-12-22)
+
+The deployed model is a Vercel Function at [model status](https://patch-docket.vercel.app/api/model/score), with 256-case exact numerical parity. It does **not** require a Render service to stay awake. Render free web services idle-spin-down; duplicating a working Vercel serverless inference API on Render free would make the requested availability worse.
+
+The new independent [CI-outcome proxy experiment](EXTERNAL_CI_EVAL.md) is complete: 33 scored commits from four external repositories; ROC-AUC 0.4596 and F1 0.0 at the original SZZ threshold. Thus model serving and engineering validations are complete, but strong real-world predictive validity is **not** established. Keep the model research-only and keep actual upstream CI results separate from its rankings. No scientific metric is claimed for human-adjudicated defects without such data.
+
+The [README](../README.md) has been consolidated into a single release guide with accessible SVG overview and architecture images, installation, demonstrations, CI, limitations and the exact deployed URLs. Actual npm registry publication still requires owner authentication.

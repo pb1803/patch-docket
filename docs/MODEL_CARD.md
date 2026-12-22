@@ -27,3 +27,9 @@
 ## First measured run (2026-12-17)
 
 See [RESULTS.md](RESULTS.md) and the [completed GitHub training run](https://github.com/pb1803/patch-docket/actions/runs/50027655594). Its held-out repo-disjoint evaluation produced ROC-AUC 0.8069, AP 0.4071 (test positive rate 0.1304), and F1 0.4359 using a validation-selected threshold. These are SZZ-label benchmark scores, **not** probabilities that a developer's staged change will break.
+
+## Deployed serving and independent external outcome check (2026-12-22)
+
+The original trusted trained model was exported into `web/model/risk_v1.json` with **256-case exact parity** against scikit-learn and is hosted at [the Vercel model endpoint](https://patch-docket.vercel.app/api/model/score). This avoids loading an untrusted pickle in the serverless service. GET returns model status, source training run, and parity data. POST accepts the seven training-derived Git diff features.
+
+A separate [external observed-CI evaluation](EXTERNAL_CI_EVAL.md) measured **ROC-AUC 0.4596 / F1 0.0** on 33 recent independently scored commits when using *observed GitHub check outcomes* as the target. **This does not validate SZZ risk ranking as a predictor of CI failure or real defects.** The model remains deployed as an explicitly experimental research tool only.
