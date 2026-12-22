@@ -20,6 +20,7 @@ from patch_docket.cli import predict
 from patch_docket.demo import prepare as prepare_demo, fix as fix_demo
 from patch_docket.gitio import GitReadError, root
 from patch_docket.impact import analyze
+from patch_docket.public_explorer import analyze_public, PublicRepositoryError
 
 APP_VERSION = "0.5.0"
 ALLOWED_ORIGINS = (
@@ -144,6 +145,27 @@ def scan(payload: ScanRequest) -> dict:
     finally:
         _scan_slots.release()
 
+
+
+class PublicAnalyzeRequest(BaseModel):
+    repository_url: str = Field(min_length=3, max_length=512)
+    recent_commits: int = Field(default=5, ge=1, le=6)
+
+
+@app.post("/api/public/analyze")
+def public_analyze(payload: PublicAnalyzeRequest) -> dict:
+    """Inspect public GitHub metadata only. No cloning, checkout or code execution."""
+    if not _scan_slots.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Two scans already running")
+    try:
+        return analyze_public(payload.repository_url,
+                              max_commits=payload.recent_commits)
+    except PublicRepositoryError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    except (OSError, ValueError, __import__("requests").RequestException) as exc:
+        raise HTTPException(status_code=502, detail="GitHub request failed: " + str(exc)) from exc
+    finally:
+        _scan_slots.release()
 
 
 class DemoFixRequest(BaseModel):
