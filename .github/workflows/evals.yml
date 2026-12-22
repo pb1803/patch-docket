@@ -1,0 +1,52 @@
+name: Evals - risk, static analysis and public repository workflow
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/patch_docket/eval_suite.py"
+      - "src/patch_docket/public_explorer.py"
+      - "src/patch_docket/impact.py"
+      - "tests/test_public_explorer.py"
+      - "tests/test_eval_suite.py"
+      - "web/src/RepositoryHome.tsx"
+      - "web/src/RepositoryHome.test.tsx"
+      - ".github/workflows/evals.yml"
+permissions:
+  contents: read
+jobs:
+  public-and-static-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install analyzers and testing tools
+        run: python -m pip install -e ".[dev,web,languages]"
+      - name: Verify public API, security and graph fixtures
+        run: python -m pytest tests/test_public_explorer.py tests/test_eval_suite.py tests/test_impact.py tests/test_js_graph.py tests/test_cpp_graph.py -q
+      - name: Generate interpretable evaluation report
+        run: python -m patch_docket.eval_suite --output artifacts/evals/latest.json
+      - name: Preserve versioned evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-docket-source-evals
+          path: artifacts/evals/latest.json
+          retention-days: 30
+          if-no-files-found: error
+  frontend-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
