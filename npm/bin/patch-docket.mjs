@@ -6,7 +6,8 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 export function parseArgs(argv) {
-  if (!argv.length || argv[0] === "scan") return { mode: "scan" };
+  if (!argv.length) return { mode: "scan", ml: false };
+  if (argv[0] === "scan" && argv.slice(1).every(a => a === "--ml")) return { mode: "scan", ml: argv.includes("--ml") };
   if (argv[0] === "architecture") return { mode: "architecture" };
   if (["--help", "-h", "help"].includes(argv[0])) return { mode: "help" };
   if (["--version", "-v"].includes(argv[0])) return { mode: "version" };
@@ -64,11 +65,45 @@ async function api(path, params) {
   } finally { clearTimeout(deadline); }
 }
 
+// Explicitly opt-in to sending seven numerical diff features to the deployed model.
+// No source code, repository URL, path, patch, token or Git identity is transmitted.
+export function extractModelFeatures(patch, changes) {
+  const text = patch.replace(/\r\n/g, "\n");
+  const dirs = new Set(changes.map(x => x.path.includes("/") ? x.path.slice(0, x.path.lastIndexOf("/")) : "."));
+  const exts = new Set(changes.map(x => x.path.split("/").pop().split(".").pop().toLowerCase()));
+  const count = changes.length;
+  const testFiles = changes.filter(x => /(^|\/)(tests?|__tests__)(\/|$)|(?:^|[._-])test(?:[._-]|$)|\.spec\./i.test(x.path)).length;
+  return {
+    nfiles: count,
+    la: changes.reduce((n, x) => n + (x.additions || 0), 0),
+    ld: changes.reduce((n, x) => n + (x.deletions || 0), 0),
+    hunks: (text.match(/^@@ /gm) || []).length,
+    ndirs: dirs.size,
+    nexts: exts.size,
+    test_ratio: count ? testFiles / count : 0,
+  };
+}
+async function remoteRiskScore(features) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch("https://patch-docket.vercel.app/api/model/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ features }),
+      signal: controller.signal,
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error("Model endpoint HTTP " + response.status);
+    return await response.json();
+  } finally { clearTimeout(timeout); }
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const parsed = parseArgs(argv);
   if (parsed.mode === "help") {
     console.log("Patch Docket — concise repository intelligence");
-    console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)");
+    console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)"); console.log("  patch-docket scan --ml                Opt-in remote SZZ research score; sends 7 numeric features only");");
     console.log("  patch-docket architecture             Full tracked source graph (Python engine required)");
     console.log("  patch-docket owner/repository         Inspect a public GitHub project");
     console.log("  patch-docket --help                   Show commands");
@@ -86,23 +121,35 @@ export async function main(argv = process.argv.slice(2)) {
     return 0;
   }
   if (parsed.mode === "scan") {
-    // When the real Python source engine is installed in the active venv,
-    // use its richer report; otherwise remain a dependency-free Git tool.
-    const engine = spawnSync("python", ["-m", "patch_docket", "scan", "--repo", ".", "--format", "text"],
-      { encoding: "utf8", windowsHide: true, timeout: 60000, maxBuffer: 8_000_000 });
-    if (engine.status === 0 && engine.stdout) {
-      process.stdout.write(engine.stdout);
-      return 0;
-    }
     const result = localSnapshot();
-    console.log("Patch Docket — staged Git overview");
+    // Keep the normal CLI concise. Full source analysis stays available via
+    // python -m patch_docket scan --format text.
+    console.log("Patch Docket — staged change overview");
     console.log("Repository:", result.root);
     console.log("Staged files:", result.stagedFiles);
-    for (const file of result.changes.slice(0, 30)) {
-      console.log(" ", file.path, "| +" + (file.additions ?? "?"),
-                  "−" + (file.deletions ?? "?"));
+    for (const file of result.changes.slice(0, 15))
+      console.log(" ", file.path, "| +" + (file.additions ?? "?"), "−" + (file.deletions ?? "?"));
+    if (result.changes.length > 15)
+      console.log(" ...", result.changes.length - 15, "more files");
+    console.log("For full symbol-level analysis: python -m patch_docket scan --format text");
+    if (parsed.ml) {
+      if (!result.stagedFiles) {
+        console.log("ML score skipped: no staged changes.");
+      } else if (result.changes.some(x => x.additions === null || x.deletions === null)) {
+        console.log("ML score abstained: binary diff features are incomplete.");
+      } else {
+        const patch = git("diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0");
+        const features = extractModelFeatures(patch, result.changes);
+        console.log("Remote ML: sending only 7 numerical Git diff features (no source or paths).");
+        try {
+          const score = await remoteRiskScore(features);
+          console.log("Experimental SZZ model:", JSON.stringify(score));
+          console.log("Not a calibrated defect probability or CI failure prediction.");
+        } catch (error) {
+          console.log("Remote ML unavailable:", error.message, "— local scan remains valid.");
+        }
+      }
     }
-    console.log("Detailed symbol graph requires the Python analyzer; this command reads Git metadata only.");
     return 0;
   }
   const { owner, repo } = parseGithubRepo(parsed.repository);

@@ -78,3 +78,12 @@
 @media(max-width:520px){.pd-cli-hero{padding:60px 19px}.pd-cli-intro h1{font-size:40px}.pd-terminal-card{padding:18px}}
 
 .pd-source-graph{margin-top:23px;border-top:1px solid #e9ecf1;padding-top:20px;display:flex;flex-direction:column;gap:8px}.pd-source-graph>strong{font-size:13px}.pd-source-graph>small{font-size:11px;color:#8491a5}.pd-graph{height:340px;border:1px solid #e8ebf1;border-radius:10px;overflow:hidden;background:#fafbfe}.pd-graph .react-flow__attribution{font-size:8px}
+
+/* Release polish: restrained indigo/ink system, consistent focus and reduced motion. */
+.pd-public{--pd-ink:#18243b;--pd-muted:#64738a;--pd-accent:#465cc2;background:#fafbfe}
+.pd-nav{background:rgba(250,251,254,.96)}
+.pd-public button,.pd-public input{font-family:inherit}
+.pd-public button:focus-visible,.pd-public input:focus-visible,.pd-public a:focus-visible{outline:3px solid #92a6fa;outline-offset:3px}
+.pd-search button{background:#465cc2;transition:background .16s ease,transform .16s ease}
+.pd-search button:hover:not(:disabled){background:#344aaa;transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.pd-public *, .pd-public *::before,.pd-public *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
