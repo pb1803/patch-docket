@@ -141,6 +141,7 @@ def evaluate_candidate(samples: list[dict], *, output: Path | None = None) -> di
         # trusted review only. The deployed research model is unchanged.
         import joblib
         artifact = output.with_suffix(".candidate.joblib")
+        artifact.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump({"model": outcomes[winner]["model"],
                      "feature_names": list(FEATURES),
                      "label_target": report["target"],
