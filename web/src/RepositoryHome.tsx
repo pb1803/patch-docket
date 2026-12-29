@@ -33,7 +33,10 @@ export default function RepositoryHome() {
   const [localMode, setLocalMode] = useState(false);
   const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [url, setUrl] = useState("");
-  const [commitScope, setCommitScope] = useState<5 | 10>(5);
+  const [commitScope, setCommitScope] = useState<5 | 10 | "all">(5);
+  const [historyPage,setHistoryPage] = useState(1);
+  const [historyHasMore,setHistoryHasMore] = useState(false);
+  const [historyLoading,setHistoryLoading] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -52,11 +55,11 @@ export default function RepositoryHome() {
   async function search(event: FormEvent) {
     event.preventDefault();
     if (!url.trim()) return;
-    setWorking(true); setError(""); setReport(null); setSelected("");
+    setWorking(true); setError(""); setReport(null); setSelected("");setHistoryPage(1);setHistoryHasMore(false);
     try {
       const response = await fetch("/api/public/analyze", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repository_url: url.trim(), recent_commits: commitScope }),
+        body: JSON.stringify({ repository_url: url.trim(), recent_commits: commitScope === "all" ? 10 : commitScope }),
       });
       const result: unknown = await response.json();
       if (!response.ok) {
@@ -68,10 +71,32 @@ export default function RepositoryHome() {
         throw new Error("Unexpected report returned from the server");
       }
       setReport(result as Report);
+      setHistoryHasMore(commitScope==="all" && (result as Report).commits.length===10);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to analyze repository");
     } finally { setWorking(false); }
   }
+
+  async function loadMoreHistory(){
+    if(!report||historyLoading||!historyHasMore)return;
+    setHistoryLoading(true);setError("");
+    try {
+      const next=historyPage+1;
+      const response=await fetch("/api/public/history",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({repository_url:report.repository.full_name,page:next}),
+      });
+      const payload=await response.json();
+      if(!response.ok)throw Error(payload.detail||"History page request failed");
+      if(!Array.isArray(payload.commits))throw Error("Unexpected history response");
+      const seen=new Set(report.commits.map(c=>c.sha));
+      setReport({...report,commits:[...report.commits,...payload.commits.filter((c:Commit)=>!seen.has(c.sha))]});
+      setHistoryPage(next);
+      setHistoryHasMore(Boolean(payload.has_more));
+    } catch(e){setError(e instanceof Error?e.message:"History unavailable. Retry.");}
+    finally{setHistoryLoading(false);}
+  }
+
   const active = report?.commits.find(commit => commit.sha === selected);
   return <div className="pd-public">
     <header className="pd-nav">
@@ -107,7 +132,7 @@ export default function RepositoryHome() {
           <input aria-label="Public GitHub repository URL" placeholder="Paste any public GitHub repository URL" value={url} onChange={e => setUrl(e.target.value)}/>
           <button type="submit" disabled={!url.trim() || working}>{working ? "Analyzing…" : "Analyze repo"} <ArrowRight size={16}/></button>
         </form>
-        <div className="pd-commit-scope"><label htmlFor="pd-commit-count">Commit history</label><select id="pd-commit-count" value={commitScope} onChange={e => setCommitScope(e.target.value === "10" ? 10 : 5)}><option value="5">Last 5 commits</option><option value="10">Last 10 commits</option></select><span>Full history will require a background job.</span></div>
+        <div className="pd-commit-scope"><label htmlFor="pd-commit-count">Commit history</label><select id="pd-commit-count" value={commitScope} onChange={e => setCommitScope(e.target.value === "all" ? "all" : e.target.value === "10" ? 10 : 5)}><option value="5">Last 5 commits</option><option value="10">Last 10 commits</option><option value="all">Full history · load in pages</option></select><span>{commitScope==="all"?"Review history 10 commits at a time to respect GitHub quotas.":"Available CI evidence is inspected for selected commits."}</span></div>
         <div className="pd-privacy"><ShieldCheck size={14}/> Public repositories only · Read-only · Never executes project code</div>
         {error && <div className="pd-error" role="alert">{error}</div>}
       </section>
@@ -147,6 +172,8 @@ export default function RepositoryHome() {
               <div><strong>{commit.message}</strong><small>{commit.short_sha} · {humanDate(commit.date)} · {commit.stats.files_changed} files</small></div>
               <span>{commit.checks?.state === "failing_checks_observed" ? "CI failed" : commit.checks?.state === "checks_passed" ? "CI passed" : commit.checks?.state === "pending" ? "CI pending" : commit.review.level + " review"}</span>
             </button>)}
+            {commitScope==="all"&&historyHasMore&&<button type="button" className="pd-history-more" disabled={historyLoading} onClick={loadMoreHistory}>{historyLoading?"Loading next 10…":"Load next 10 commits"} <ArrowRight size={15}/></button>}
+            {commitScope==="all"&&!historyHasMore&&report.commits.length>0&&<p className="pd-history-finished">History complete or configured page limit reached. Results are based on publicly available GitHub metadata.</p>}
             {active && <div className="pd-selected"><strong>Review evidence</strong><p>{active.review.reasons.join(" · ") || "No notable patch-size signals."}</p>
               <small>+{active.stats.additions} / −{active.stats.deletions} lines · CI: {active.checks?.state?.replaceAll("_", " ") || "not checked"}</small>
               {active.checks?.checks?.slice(0, 8).map((check, index) => <div className="pd-check-detail" key={index}><span>{check.name}</span><strong>{check.conclusion || check.status}</strong>{check.url && <a href={check.url} target="_blank" rel="noreferrer">Evidence <ArrowUpRight size={12}/></a>}</div>)}
