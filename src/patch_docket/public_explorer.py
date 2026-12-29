@@ -141,6 +141,86 @@ def architecture(paths: list[str], truncated: bool = False) -> dict:
     }
 
 
+
+def component_for_path(path: str) -> str:
+    parts = path.split("/")
+    if len(parts) == 1:
+        return "(root)"
+    if parts[0] in {"apps", "packages", "services", "projects"} and len(parts) >= 3:
+        return "/".join(parts[:2])
+    if parts[0] == "src" and len(parts) >= 3 and parts[1] in {"api", "frontend", "backend", "client", "server"}:
+        return "/".join(parts[:2])
+    if parts[:2] == ["web", "api"]:
+        return "web/api"
+    return parts[0]
+
+
+def typed_architecture(paths: list[str], imports: list[dict]) -> dict:
+    """Same conservative graph contract as hosted explorer.
+
+    Local mode has fewer source/manifest capabilities, and reports coverage.
+    """
+    grouped: dict[str, list[str]] = {}
+    for path in paths:
+        grouped.setdefault(component_for_path(path), []).append(path)
+    nodes, edges = [], []
+    for folder, files in sorted(grouped.items(), key=lambda x: -len(x[1]))[:45]:
+        role = ("frontend" if "web" in folder or "frontend" in folder else
+                "api" if "api" in folder or "backend" in folder else
+                "tests" if "test" in folder else "module")
+        nodes.append({
+            "id": "component:" + folder, "title": folder, "kind": role,
+            "description": "Tracked component, role inferred from path",
+            "file_count": len(files), "confidence": "observed",
+            "layer": "component",
+            "evidence": [{"path": files[0], "line": 1, "method": "tracked_path"}],
+        })
+    for path in paths:
+        name = PurePosixPath(path).name.lower()
+        if name not in MANIFESTS:
+            continue
+        kind = "infrastructure" if name in {"compose.yml", "docker-compose.yml", "vercel.json"} else "package"
+        nodes.append({
+            "id": "manifest:" + path, "title": name, "kind": kind,
+            "description": MANIFESTS[name], "file_count": 1,
+            "confidence": "observed", "layer": "manifest",
+            "evidence": [{"path": path, "line": 1, "method": "tracked_path"}],
+        })
+        edges.append({
+            "id": "contains:" + path, "from": "component:" + component_for_path(path),
+            "to": "manifest:" + path, "kind": "contains_manifest",
+            "confidence": "observed",
+            "evidence": [{"path": path, "line": 1, "method": "tracked_path"}],
+        })
+    for item in imports:
+        left, right = component_for_path(item["from"]), component_for_path(item["to"])
+        if left == right:
+            continue
+        edges.append({
+            "id": "import:" + item["from"] + ":" + item["to"],
+            "from": "component:" + left, "to": "component:" + right,
+            "kind": "static_import", "confidence": "observed",
+            "evidence": [{"path": item["from"], "line": item.get("evidence_line", 1),
+                          "method": "static_import"}],
+        })
+    nodes = list({node["id"]: node for node in nodes}.values())[:100]
+    ids = {node["id"] for node in nodes}
+    edges = [edge for edge in edges if edge["from"] in ids and edge["to"] in ids][:180]
+    return {
+        "schema_version": "2.0", "nodes": nodes, "edges": edges,
+        "coverage": {
+            "tracked_paths_considered": len(paths), "manifest_bodies_read": 0,
+            "resolved_imports": len(imports), "total_components": len(grouped),
+            "displayed_nodes": len(nodes), "displayed_edges": len(edges),
+            "capped": len(grouped) > 45,
+        },
+        "interpretation": "Evidence-backed tracked components and imports. Not a verified runtime architecture.",
+        "limitations": ["Local mode does not read remote manifest contents or detect framework routes.",
+                        "Folder roles are inferred, not confirmed running services.",
+                        "Imports are a bounded sample, not a verified runtime topology."],
+    }
+
+
 def classify_commit(files: list[dict], stats: dict) -> dict:
     """Deterministic review-priority heuristic; never an ML/failure probability."""
     additions = max(0, int(stats.get("additions") or 0))
@@ -338,7 +418,8 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS,
             "updated_at": info.get("pushed_at"),
             "archived": bool(info.get("archived")),
         },
-        "architecture": {**architecture(paths, truncated), "source_relationships": graph},
+        "architecture": {**architecture(paths, truncated), "source_relationships": graph,
+                         "system": typed_architecture(paths, graph["edges"])},
         "commits": commits,
         "assessment": {
             "result": "not_verified",
