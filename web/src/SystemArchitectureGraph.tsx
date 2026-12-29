@@ -54,7 +54,6 @@ export default function SystemArchitectureGraph({system,repository,branch="main"
      (kind==="all" || node.kind===kind) &&
      (node.title+" "+node.kind+" "+node.description).toLowerCase().includes(filter.toLowerCase()));
    // Show adjacent nodes for a selected component so the relationship has context.
-   const ids = new Set(relevant.map(n=>n.id));
    const visible = relevant.slice(0,65);
    const shown = new Set(visible.map(n=>n.id));
    const edges = system.edges.filter(e=>shown.has(e.from)&&shown.has(e.to)).slice(0,140);
@@ -76,7 +75,7 @@ export default function SystemArchitectureGraph({system,repository,branch="main"
        draggable:false,
      };
    });
-   const lines:Edge[]=edges.map((edge,index)=>({
+   const lines:Edge[]=edges.map(edge=>({
      id:edge.id,source:edge.from,target:edge.to,
      markerEnd:{type:MarkerType.ArrowClosed,color:edge.kind==="static_import"?"#6376cf":"#8d9aae"},
      style:{stroke:edge.kind==="static_import"?"#6376cf":"#8d9aae",
