@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_version_and_language_extras_are_declared():
     project = (ROOT / "pyproject.toml").read_text()
-    assert 'version = "0.5.0"' in project
+    assert 'version = "0.6.0"' in project
     assert "tree-sitter-typescript" in project
     assert "tree-sitter-javascript" in project
 
