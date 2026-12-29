@@ -136,6 +136,20 @@ def evaluate_candidate(samples: list[dict], *, output: Path | None = None) -> di
     }
     report["acceptance_gates"] = gates
     report["gate"] = "passed_pending_human_review" if all(gates.values()) else "candidate_rejected"
+    if report["gate"] == "passed_pending_human_review" and output:
+        # A candidate is never written to production: it is for offline,
+        # trusted review only. The deployed research model is unchanged.
+        import joblib
+        artifact = output.with_suffix(".candidate.joblib")
+        joblib.dump({"model": outcomes[winner]["model"],
+                     "feature_names": list(FEATURES),
+                     "label_target": report["target"],
+                     "held_out_repositories": sorted(holdout_repos)}, artifact)
+        report["candidate_artifact"] = {
+            "path": str(artifact),
+            "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+            "status": "quarantined_pending_human_review",
+        }
     report["dataset_sha256"] = hashlib.sha256(
         json.dumps(sorted(validated,key=lambda x:(x["repo"],x["sha"])),sort_keys=True).encode("utf8")
     ).hexdigest()
