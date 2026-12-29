@@ -1,6 +1,6 @@
 {
   "name": "patch-docket-cli",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Read-only Git change overview and public GitHub repository explorer",
   "type": "module",
   "bin": {
