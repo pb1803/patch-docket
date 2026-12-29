@@ -33,8 +33,10 @@ describe("public repository landing", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Public GitHub repository URL" }), {
       target: { value: "pallets/flask" },
     });
+    fireEvent.change(screen.getByLabelText("Commit history"), {target:{value:"10"}});
     fireEvent.click(screen.getByRole("button", { name: /Analyze repo/ }));
     await waitFor(() => expect(screen.getByText("pallets/flask")).toBeTruthy());
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/public/analyze", expect.objectContaining({body:JSON.stringify({repository_url:"pallets/flask",recent_commits:10})}));
     expect(screen.getByText("Architecture overview")).toBeTruthy();
     expect(screen.getByText("Release readiness: not verified")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Update request handler/ }));

@@ -212,7 +212,8 @@ export default async function handler(req,res) {
     const slug = encodeURIComponent(owner) + "/" + encodeURIComponent(repo);
     const info = await github(slug);
     if (info.private) return res.status(403).json({detail:"Private repositories are not supported"});
-    const max = Math.min(Math.max(Number(recent_commits) || 5, 1), 6);
+    const max = Number(recent_commits);
+    if (![5,10].includes(max)) return res.status(400).json({detail:"Select last 5 or 10 commits. Full history requires a background job."});
     const latest = await github(slug + "/commits", "?per_page=" + max);
     const tree = await github(slug + "/git/trees/" + encodeURIComponent(info.default_branch), "?recursive=1");
     const tracked = (tree.tree || []).filter(x => x.type === "blob" && typeof x.path === "string").map(x=>x.path);
@@ -225,8 +226,7 @@ export default async function handler(req,res) {
       if (!/^[a-f0-9]{40}$/.test(sha)) continue;
       const detail = await github(slug + "/commits/" + sha);
       const files = detail.files || [], stats = detail.stats || {};
-      const checks = index < 3 ? await observedChecks(slug, sha) :
-        { state: "not_checked", checks: [], note: "Only three newest commits sampled for check evidence." };
+      const checks = await observedChecks(slug, sha);
       commits.push({
         sha,short_sha:sha.slice(0,7),
         message:(recent.commit?.message || "").split("\n")[0].slice(0,180),
@@ -245,7 +245,7 @@ export default async function handler(req,res) {
         default_branch:info.default_branch,archived:Boolean(info.archived)},
       architecture:{...architecture(trackedPaths,truncated),source_relationships:relationGraph},commits,
       assessment:{result:"not_verified",message:"Repository metadata only. Tests/builds/security not verified."},
-      limits:["Latest commits sampled; only three check histories inspected",
+      limits:["Selected commits sampled; available checks queried for every selected commit",
         "Source imports are a bounded sample, not complete runtime architecture",
         "GitHub checks are observed evidence. Optional experimental model scores use historical weak labels, not runtime-failure predictions"],
     });

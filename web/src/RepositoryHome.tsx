@@ -30,6 +30,7 @@ export default function RepositoryHome() {
   const [localMode, setLocalMode] = useState(false);
   const isLocalHost = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
   const [url, setUrl] = useState("");
+  const [commitScope, setCommitScope] = useState<5 | 10>(5);
   const [report, setReport] = useState<Report | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +53,7 @@ export default function RepositoryHome() {
     try {
       const response = await fetch("/api/public/analyze", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repository_url: url.trim(), recent_commits: 5 }),
+        body: JSON.stringify({ repository_url: url.trim(), recent_commits: commitScope }),
       });
       const result: unknown = await response.json();
       if (!response.ok) {
@@ -87,7 +88,7 @@ export default function RepositoryHome() {
         <div className="pd-terminal-card">
           <div className="pd-command-kicker"><Terminal size={16}/> 01 / INSTALL THE CLI <span>Node.js 20+</span></div>
           <div className="pd-command-line"><code>{INSTALL_COMMAND}</code><button aria-label="Copy CLI install command" onClick={() => copyCommand("install")}>{copied === "install" ? <Check size={17}/> : <Copy size={17}/>} {copied === "install" ? "Copied" : "Copy"}</button></div>
-          <p>Install directly from GitHub. The npm registry release is pending; this source install works before publication.</p>
+          <p>Published on npm. Local analysis works offline; remote ML scoring is optional.</p>
           <div className="pd-secondary-command"><span>02 / RUN</span><code>{USAGE_COMMAND}</code><button aria-label="Copy CLI run command" onClick={() => copyCommand("run")}>{copied === "run" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
           <div className="pd-secondary-command"><span>03 / ARCHITECTURE</span><code>{ARCHITECTURE_COMMAND}</code><button aria-label="Copy architecture command" onClick={() => copyCommand("architecture")}>{copied === "architecture" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
           <p className="pd-compiler-note">Try <code>patch-docket psf/requests</code> for public commits. The CLI uses the full Python engine automatically when installed in your active environment.</p>
@@ -103,6 +104,7 @@ export default function RepositoryHome() {
           <input aria-label="Public GitHub repository URL" placeholder="Paste any public GitHub repository URL" value={url} onChange={e => setUrl(e.target.value)}/>
           <button type="submit" disabled={!url.trim() || working}>{working ? "Analyzing…" : "Analyze repo"} <ArrowRight size={16}/></button>
         </form>
+        <div className="pd-commit-scope"><label htmlFor="pd-commit-count">Commit history</label><select id="pd-commit-count" value={commitScope} onChange={e => setCommitScope(e.target.value === "10" ? 10 : 5)}><option value="5">Last 5 commits</option><option value="10">Last 10 commits</option></select><span>Full history will require a background job.</span></div>
         <div className="pd-privacy"><ShieldCheck size={14}/> Public repositories only · Read-only · Never executes project code</div>
         {error && <div className="pd-error" role="alert">{error}</div>}
       </section>

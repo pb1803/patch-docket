@@ -87,3 +87,5 @@
 .pd-search button{background:#465cc2;transition:background .16s ease,transform .16s ease}
 .pd-search button:hover:not(:disabled){background:#344aaa;transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.pd-public *, .pd-public *::before,.pd-public *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.pd-commit-scope{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;color:#18243b;font-size:13px}.pd-commit-scope select{padding:10px 12px;border:1px solid #d5ddec;border-radius:8px;background:#fff;color:#18243b;font:inherit}.pd-commit-scope span{color:#64738a;font-size:12px}
