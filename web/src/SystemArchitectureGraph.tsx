@@ -6,7 +6,7 @@ export type ArchitectureEvidence = {path: string; line: number; method: string};
 export type ArchitectureNode = {
  id: string; title: string; kind: string; description: string; file_count: number;
  confidence: string; layer: string; evidence: ArchitectureEvidence[];
- scripts?: string[]; declared_dependencies?: string[];
+ scripts?: string[]; declared_dependencies?: string[]; frameworks?: string[];
 };
 export type ArchitectureEdge = {
  id: string; from: string; to: string; kind: string; confidence: string;

@@ -4,6 +4,8 @@ import AdvancedApp from "./App";
 import PublicArchitectureGraph from "./PublicArchitectureGraph";
 import SystemArchitectureGraph, {type ArchitectureSystem} from "./SystemArchitectureGraph";
 import RepositoryInsights from "./RepositoryInsights";
+import RepositoryOverview from "./RepositoryOverview";
+import "./repository-overview.css";
 import "./repository-insights.css";
 import "./system-architecture.css";
 import "./repository-home.css";
@@ -153,6 +155,7 @@ export default function RepositoryHome() {
           <div><span>GitHub stars</span><strong>{report.repository.stars}</strong></div>
         </div>
         <RepositoryInsights commits={report.commits} languages={report.architecture.languages} ci={report.assessment.ci_summary}/>
+        {report.architecture.system && <RepositoryOverview system={report.architecture.system} repository={report.repository.full_name} branch={report.repository.default_branch}/>}
         <div className="pd-columns">
           <section className="pd-panel"><span className="pd-eyebrow">01 / PROJECT STRUCTURE</span><h3>Architecture overview</h3>
             <p className="pd-hint">A typed evidence-backed architecture model. Select components to inspect declarations and source links; the graph is not a verified runtime topology.</p>
