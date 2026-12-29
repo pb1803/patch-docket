@@ -43,9 +43,23 @@ async function commitEvidence(slug,item) {
   ]);
   const rawFiles=Array.isArray(diff.files)?diff.files:[];
   const stats=diff.stats||{};
-  const ci=Array.isArray(checks?.check_runs)?checks.check_runs:[];
+  let ci=Array.isArray(checks?.check_runs)?checks.check_runs:[];
+  let legacyState=null;
+  if(!ci.length){
+    try{
+      const status=await request(slug,"commits/"+sha+"/status");
+      if(Array.isArray(status.statuses)&&status.statuses.length){
+        ci=status.statuses.slice(0,50).map(x=>({
+          name:x.context,status:x.state==="pending"?"in_progress":"completed",
+          conclusion:x.state==="success"?"success":x.state==="failure"||x.state==="error"?"failure":null,
+          html_url:x.target_url
+        }));
+        legacyState=status.state;
+      }
+    }catch{ /* not all repos expose legacy commit statuses */ }
+  }
   const hasFailures=ci.some(x=>["failure","timed_out","cancelled","action_required"].includes(x.conclusion));
-  const state=!checks?"unavailable":!ci.length?"no_checks_reported":hasFailures?"failing_checks_observed":
+  const state=!checks&&!legacyState?"unavailable":!ci.length?"no_checks_reported":hasFailures?"failing_checks_observed":
     ci.some(x=>x.status!=="completed")?"pending":
     ci.every(x=>["success","neutral","skipped"].includes(x.conclusion))?"checks_passed":"unknown";
   let modelRisk={status:"abstained",reason:"Incomplete GitHub diff; missing features"};

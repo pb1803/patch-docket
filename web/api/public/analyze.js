@@ -177,6 +177,23 @@ async function observedChecks(slug, sha) {
     const checks = (result.check_runs || []).slice(0, 50).map(item => ({
       name: item.name, status: item.status, conclusion: item.conclusion, url: item.html_url,
     }));
+    if (!checks.length) {
+      try {
+        const status = await github(slug + "/commits/" + sha + "/status");
+        const statuses=(status.statuses||[]).slice(0,50).map(item=>({
+          name:item.context||"Legacy CI status",status:item.state==="pending"?"in_progress":"completed",
+          conclusion:item.state==="success"?"success":item.state==="failure"||item.state==="error"?"failure":null,
+          url:item.target_url||null
+        }));
+        if(statuses.length){
+          const state= status.state==="success"?"checks_passed":
+            status.state==="failure"||status.state==="error"?"failing_checks_observed":
+            status.state==="pending"?"pending":"unknown";
+          return {state,checks:statuses,
+            note:"Observed legacy GitHub commit statuses; no tests were executed by Patch Docket."};
+        }
+      } catch { /* status endpoint may be rate-limited or unavailable */ }
+    }
     const state = !checks.length ? "no_checks_reported" :
       checks.some(item => ["failure", "timed_out", "cancelled", "action_required"].includes(item.conclusion)) ? "failing_checks_observed" :
       checks.some(item => item.status !== "completed") ? "pending" :
@@ -271,12 +288,25 @@ export default async function handler(req,res) {
       }));
       commits.push(...batchResults.filter(Boolean));
     }
+    const observed = commits.map(c=>c.checks.state);
+    const ci_summary = {
+      failed: observed.filter(x=>x==="failing_checks_observed").length,
+      passed: observed.filter(x=>x==="checks_passed").length,
+      pending: observed.filter(x=>x==="pending").length,
+      unverified: observed.filter(x=>!["failing_checks_observed","checks_passed","pending"].includes(x)).length,
+      checked_commits: commits.length,
+      verdict: observed.some(x=>x==="failing_checks_observed")?
+        "upstream_ci_failures_observed":"not_verified",
+      explanation: observed.some(x=>x==="failing_checks_observed")?
+        "At least one sampled commit has reported failing GitHub checks or statuses. Investigate the linked jobs.":
+        "No sampled CI failures were reported. This does not prove builds or runtime behavior are correct."
+    };
     return res.status(200).json({
       repository:{full_name:owner+"/"+repo,description:info.description || "",name:repo,
         url:"https://github.com/"+owner+"/"+repo,stars:info.stargazers_count || 0,
         default_branch:info.default_branch,archived:Boolean(info.archived)},
       architecture:{...architecture(trackedPaths,truncated),source_relationships:relationGraph, system:architectureV2},commits,
-      assessment:{result:"not_verified",message:"Repository metadata only. Tests/builds/security not verified."},
+      assessment:{result:ci_summary.verdict,message:ci_summary.explanation,ci_summary},
       limits:["Selected commits sampled; available checks queried for every selected commit",
         "Source imports are a bounded sample, not complete runtime architecture",
         "GitHub checks are observed evidence. Optional experimental model scores use historical weak labels, not runtime-failure predictions"],
