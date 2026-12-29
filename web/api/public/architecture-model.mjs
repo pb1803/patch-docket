@@ -6,6 +6,9 @@
  * Never invent runtime traffic, database access or a deployed service.
  */
 const FILE_TYPES = [
+  [/^schema\.prisma$/i, "database", "Prisma database schema"],
+  [/^alembic\.ini$/i, "database", "Database migration configuration"],
+  [/^supabase\.config\.toml$/i, "infrastructure", "Supabase configuration"],
   [/^dockerfile$/i, "container", "Docker build specification"],
   [/^(docker-)?compose\.(ya?ml)$/i, "infrastructure", "Compose deployment definition"],
   [/^package\.json$/i, "package", "Node package manifest"],
@@ -32,6 +35,17 @@ const category = path => {
 };
 const evidence = (path,line=1,method="tracked_path") => ({path,line,method});
 const safeId = name => "component:" + name;
+export function componentForPath(path){
+  const parts=path.split("/");
+  if(parts.length===1)return "(root)";
+  if(["apps","packages","services","projects","workspaces","modules"].includes(parts[0])&&parts.length>=3)
+    return parts[0]+"/"+parts[1];
+  if(parts[0]==="src"&&parts.length>=3&&
+    ["api","server","backend","frontend","client","ui","web","workers","jobs","database"].includes(parts[1]))
+    return "src/"+parts[1];
+  if(parts[0]==="web"&&parts.length>=3&&parts[1]==="api")return "web/api";
+  return parts[0];
+}
 function unique(items, key) {
   const keys = new Set();
   return items.filter(item => {const k=key(item);if(keys.has(k)) return false;keys.add(k);return true;});
@@ -71,6 +85,7 @@ function parseNodeManifest(path, text) {
       path, name:typeof data.name==="string"?data.name:path.split("/").slice(0,-1).join("/")||"(root)",
       scripts:Object.keys(data.scripts||{}).slice(0,20),
       dependencies,
+      frameworks:dependencies.filter(name=>["next","react","vue","express","fastify","nestjs","@nestjs/core","vite","prisma","@prisma/client"].includes(name)).slice(0,12),
     };
   } catch {return null;}
 }
@@ -78,7 +93,7 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
   const tracked = [...new Set(paths)].filter(p=>typeof p==="string" && p.length<512).slice(0,3000);
   const groups=new Map();
   for(const path of tracked){
-    const folder = path.includes("/")?path.split("/")[0]:"(root)";
+    const folder = componentForPath(path);
     const current=groups.get(folder)||[];
     current.push(path);groups.set(folder,current);
   }
@@ -100,7 +115,7 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
     const id="manifest:"+path;
     nodes.push({id,title:manifestName(path),kind:match[1],description:match[2],
       file_count:1,evidence:[evidence(path)],confidence:"observed",layer:"manifest"});
-    const owner=path.includes("/")?path.split("/")[0]:"(root)";
+    const owner=componentForPath(path);
     if(groups.has(owner)) edges.push({
       id:"contains:"+owner+":"+path,from:safeId(owner),to:id,kind:"contains_manifest",
       confidence:"observed",evidence:[evidence(path)],
@@ -111,6 +126,7 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
         nodes[nodes.length-1].description="Node package "+pkg.name;
         nodes[nodes.length-1].scripts=pkg.scripts;
         nodes[nodes.length-1].declared_dependencies=pkg.dependencies;
+        nodes[nodes.length-1].frameworks=pkg.frameworks;
       }
     }
   }
@@ -133,8 +149,8 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
   // when they connect distinct directories, avoiding fake runtime links.
   for(const rel of relations){
     if(!rel || typeof rel.from!=="string" || typeof rel.to!=="string")continue;
-    const from=rel.from.includes("/")?rel.from.split("/")[0]:"(root)";
-    const to=rel.to.includes("/")?rel.to.split("/")[0]:"(root)";
+    const from=componentForPath(rel.from);
+    const to=componentForPath(rel.to);
     if(from!==to && groups.has(from) && groups.has(to))edges.push({
       id:"import:"+rel.from+":"+rel.to,from:safeId(from),to:safeId(to),
       kind:"static_import",confidence:"observed",

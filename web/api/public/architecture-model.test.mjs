@@ -1,5 +1,5 @@
 import { describe,it,expect } from "vitest";
-import { architectureModel,parseComposeServices,parseNodeManifest } from "./architecture-model.mjs";
+import { architectureModel,parseComposeServices,parseNodeManifest,componentForPath } from "./architecture-model.mjs";
 
 describe("evidence-first system architecture",()=>{
   const paths=["web/package.json","web/src/App.tsx","api/main.py",
@@ -22,6 +22,17 @@ describe("evidence-first system architecture",()=>{
     const report=architectureModel(paths,[],{});
     expect(report.edges.every(e=>e.kind==="contains_manifest")).toBe(true);
     expect(report.coverage.manifest_bodies_read).toBe(0);
+  });
+  it("groups real monorepo applications separately",()=>{
+    expect(componentForPath("apps/web/src/App.tsx")).toBe("apps/web");
+    expect(componentForPath("apps/api/src/main.py")).toBe("apps/api");
+    const result=architectureModel([
+      "apps/web/package.json","apps/web/src/App.tsx",
+      "apps/api/pyproject.toml","apps/api/src/main.py",
+    ],[{from:"apps/web/src/App.tsx",to:"apps/api/src/main.py",evidence_line:22}],{});
+    expect(result.nodes.some(n=>n.id==="component:apps/web")).toBe(true);
+    expect(result.nodes.some(n=>n.id==="component:apps/api")).toBe(true);
+    expect(result.edges.find(e=>e.kind==="static_import")?.evidence[0].line).toBe(22);
   });
   it("conservatively parses declared dependencies",()=>{
     const services=parseComposeServices("compose.yml",compose);
