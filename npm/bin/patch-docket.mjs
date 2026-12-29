@@ -103,7 +103,7 @@ export async function main(argv = process.argv.slice(2)) {
   const parsed = parseArgs(argv);
   if (parsed.mode === "help") {
     console.log("Patch Docket — concise repository intelligence");
-    console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)"); console.log("  patch-docket scan --ml                Opt-in remote SZZ research score; sends 7 numeric features only");");
+    console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)"); console.log("  patch-docket scan --ml                Opt-in remote SZZ research score; sends 7 numeric features only");
     console.log("  patch-docket architecture             Full tracked source graph (Python engine required)");
     console.log("  patch-docket owner/repository         Inspect a public GitHub project");
     console.log("  patch-docket --help                   Show commands");
