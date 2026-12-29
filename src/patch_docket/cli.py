@@ -11,6 +11,7 @@ from patch_docket.features import MODEL_FEATURE_COLUMNS, add_derived_features, p
 from patch_docket.gitio import GitReadError, git, root
 from patch_docket.impact import analyze, format_text
 from patch_docket.architecture import analyze_architecture, to_mermaid
+from patch_docket.feedback import record as save_feedback, summary as feedback_summary
 
 
 def scan_staged(cwd: Path | None = None) -> dict:
@@ -65,9 +66,25 @@ def main(argv=None) -> int:
     architecture.add_argument("--repo", type=Path, default=Path.cwd())
     architecture.add_argument("--format", choices=("json", "mermaid"), default="json")
     architecture.add_argument("--output", "-o", type=Path)
+    feedback = subs.add_parser("feedback", help="Record local explicit findings (never auto-trains)")
+    feedback.add_argument("--repo", type=Path, default=Path.cwd())
+    feedback_sub = feedback.add_subparsers(dest="feedback_action", required=True)
+    add = feedback_sub.add_parser("add", help="Record a developer verdict")
+    add.add_argument("--finding", required=True)
+    add.add_argument("--verdict", choices=("correct", "false_positive", "unresolved"), required=True)
+    add.add_argument("--sha", default=None)
+    add.add_argument("--note", default="")
+    feedback_sub.add_parser("summary", help="Show counts and dataset fingerprint")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "feedback":
+            if args.feedback_action == "summary":
+                print(json.dumps(feedback_summary(args.repo), indent=2))
+            else:
+                result = save_feedback(args.repo, args.finding, args.verdict, args.sha, args.note)
+                print(f"Saved local, unreviewed feedback: {result['finding_id']} = {result['verdict']}")
+            return 0
         if args.command == "architecture":
             report = analyze_architecture(args.repo)
             output = to_mermaid(report) if args.format == "mermaid" else json.dumps(report, indent=2)

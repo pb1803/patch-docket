@@ -9,6 +9,7 @@ export function parseArgs(argv) {
   if (!argv.length) return { mode: "scan", ml: false };
   if (argv[0] === "scan" && argv.slice(1).every(a => a === "--ml")) return { mode: "scan", ml: argv.includes("--ml") };
   if (argv[0] === "architecture") return { mode: "architecture" };
+  if (argv[0] === "feedback") return { mode: "feedback", arguments: argv.slice(1) };
   if (["--help", "-h", "help"].includes(argv[0])) return { mode: "help" };
   if (["--version", "-v"].includes(argv[0])) return { mode: "version" };
   if (argv.length === 1 && /^(https:\/\/github\.com\/|[a-zA-Z0-9_.-]+\/)/.test(argv[0]))
@@ -105,6 +106,8 @@ export async function main(argv = process.argv.slice(2)) {
     console.log("Patch Docket — concise repository intelligence");
     console.log("  patch-docket scan                     Inspect staged Git changes (Python engine if installed)"); console.log("  patch-docket scan --ml                Opt-in remote SZZ research score; sends 7 numeric features only");
     console.log("  patch-docket architecture             Full tracked source graph (Python engine required)");
+    console.log("  patch-docket feedback add --finding ID --verdict correct|false_positive|unresolved");
+    console.log("  patch-docket feedback summary          Local label counts and dataset fingerprint");
     console.log("  patch-docket owner/repository         Inspect a public GitHub project");
     console.log("  patch-docket --help                   Show commands");
     console.log("  Source-level Python/JS/TS/C++ impact: install the Python engine for full output.");
@@ -112,6 +115,19 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (parsed.mode === "version") { console.log("0.6.1"); return 0; }
   if (parsed.mode === "invalid") throw new Error("Run npx patch-docket-cli --help");
+  if (parsed.mode === "feedback") {
+    const inputs = parsed.arguments;
+    if(!["add", "summary"].includes(inputs[0]) || inputs.some(x => x.length > 300))
+      throw Error("Use patch-docket feedback add --finding ID --verdict correct|false_positive|unresolved, or feedback summary");
+    const allowed = new Set(["--finding","--verdict","--sha","--note"]);
+    if(inputs[0] === "add" && inputs.slice(1).some((item,index,arr)=>index%2===0 && !allowed.has(item)))
+      throw Error("Invalid feedback option");
+    const run = spawnSync("python", ["-m", "patch_docket", "feedback", "--repo", ".", ...inputs],
+      { encoding:"utf8",windowsHide:true,timeout:20000,maxBuffer:100000 });
+    if(run.status !== 0) throw Error("Feedback requires the locally installed Python engine. " + (run.stderr||""));
+    process.stdout.write(run.stdout);
+    return 0;
+  }
   if (parsed.mode === "architecture") {
     const args = ["-m", "patch_docket", "architecture", "--repo", ".", "--format", "mermaid"];
     const run = spawnSync("python", args, { encoding: "utf8", windowsHide: true,
