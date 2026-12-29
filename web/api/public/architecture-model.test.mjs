@@ -23,6 +23,16 @@ describe("evidence-first system architecture",()=>{
     expect(report.edges.every(e=>e.kind==="contains_manifest")).toBe(true);
     expect(report.coverage.manifest_bodies_read).toBe(0);
   });
+  it("draws API route declarations only when source evidence exists",()=>{
+    const report=architectureModel(["api/main.py"],[],{},[
+      {path:"api/main.py",method:"GET",route:"/items",evidence_line:8}
+    ]);
+    expect(report.nodes.some(n=>n.kind==="route"&&n.title==="GET /items")).toBe(true);
+    expect(report.edges.find(e=>e.kind==="declares_route")?.evidence[0]).toEqual({
+      path:"api/main.py",line:8,method:"route_declaration"
+    });
+    expect(architectureModel(["api/main.py"],[],{}).nodes.some(n=>n.kind==="route")).toBe(false);
+  });
   it("groups real monorepo applications separately",()=>{
     expect(componentForPath("apps/web/src/App.tsx")).toBe("apps/web");
     expect(componentForPath("apps/api/src/main.py")).toBe("apps/api");

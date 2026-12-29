@@ -125,9 +125,19 @@ async function sourceGraph(slug, paths) {
     } catch { return null; }
   }));
   const edges = [];
+  const routes = [];
   for (const entry of retrieved) {
     if (!entry) continue;
     const {path,source} = entry;
+    // Bounded syntax evidence only. Framework routing resolution and runtime
+    // registration are not verified by this extractor.
+    const routePattern=/(?:@(?:app|router|api|bp)\.(get|post|put|patch|delete)\s*\(\s*|\b(?:app|router|server)\.(get|post|put|patch|delete)\s*\(\s*)["'](\/[^"'\n]{0,120})["']/g;
+    for(const match of source.matchAll(routePattern)){
+      routes.push({path,method:(match[1]||match[2]).toUpperCase(),route:match[3],
+        evidence_line:source.slice(0,match.index||0).split("\n").length,
+        evidence_kind:"route_declaration_syntax"});
+      if(routes.length>=24)break;
+    }
     const expressions = [
       /(?:^|\n)\s*(?:import\s+[^;\n]+?\s+from\s*|export\s+[^;\n]+?\s+from\s*)["']([^"']+)["']/g,
       /(?:^|\n)\s*from\s+([\w.]+)\s+import\s+/g,
@@ -147,7 +157,7 @@ async function sourceGraph(slug, paths) {
     }
     if (edges.length >= 60) break;
   }
-  return { edges, sources_inspected: retrieved.filter(Boolean).length,
+  return { edges, routes:routes.slice(0,24), sources_inspected: retrieved.filter(Boolean).length,
     eligible_sources_sampled: sample.length,
     scope:"Bounded observed source imports, not complete runtime architecture." };
 }
@@ -260,7 +270,7 @@ export default async function handler(req,res) {
     const truncated = Boolean(tree.truncated) || tracked.length > 3000;
     const trackedPaths = tracked.slice(0, 3000);
     const [relationGraph,manifestBodies] = await Promise.all([sourceGraph(slug, trackedPaths),readManifestBodies(slug,trackedPaths)]);
-    const architectureV2 = architectureModel(trackedPaths, relationGraph.edges, manifestBodies);
+    const architectureV2 = architectureModel(trackedPaths, relationGraph.edges, manifestBodies,relationGraph.routes);
     const commits = [];
     // Bound concurrency to avoid a single large sequential serverless request.
     const commitBatches = [];

@@ -89,7 +89,7 @@ function parseNodeManifest(path, text) {
     };
   } catch {return null;}
 }
-export function architectureModel(paths, relations=[], manifestBodies={}) {
+export function architectureModel(paths, relations=[], manifestBodies={}, routes=[]) {
   const tracked = [...new Set(paths)].filter(p=>typeof p==="string" && p.length<512).slice(0,3000);
   const groups=new Map();
   for(const path of tracked){
@@ -145,6 +145,20 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
       });
     }
   }
+  for(const route of routes.slice(0,24)){
+    if(!route || !tracked.includes(route.path) ||
+       !/^(GET|POST|PUT|PATCH|DELETE)$/.test(route.method) ||
+       !/^\/[a-zA-Z0-9_/:{}.-]{0,120}$/.test(route.route))continue;
+    const id="route:"+route.method+":"+route.path+":"+route.route;
+    const parent=componentForPath(route.path);
+    nodes.push({id,title:route.method+" "+route.route,kind:"route",
+      description:"Route declaration syntax observed; runtime registration unverified",
+      file_count:0,confidence:"observed_syntax",layer:"route",
+      evidence:[evidence(route.path,route.evidence_line,"route_declaration")]});
+    edges.push({id:"route-parent:"+id,from:safeId(parent),to:id,
+      kind:"declares_route",confidence:"observed_syntax",
+      evidence:[evidence(route.path,route.evidence_line,"route_declaration")]});
+  }
   // Imports are file-level source evidence. Aggregate to component level only
   // when they connect distinct directories, avoiding fake runtime links.
   for(const rel of relations){
@@ -169,6 +183,7 @@ export function architectureModel(paths, relations=[], manifestBodies={}) {
       tracked_paths_considered:tracked.length,
       manifest_bodies_read:Object.keys(manifestBodies).length,
       resolved_imports:relations.length,
+      observed_route_declarations:routes.length,
       total_components:groups.size,
       displayed_nodes:outputNodes.length,
       displayed_edges:outputEdges.length,
