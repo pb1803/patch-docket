@@ -1,3 +1,4 @@
+import { architectureModel } from "./architecture-model.mjs";
 import model from "../../model/risk_v1.json" with { type: "json" };
 import { portableScore } from "../model/scorer.mjs";
 /* Public read-only Vercel endpoint. Not the private Python staged-Git backend.
@@ -25,9 +26,12 @@ function repositorySlug(raw) {
 }
 async function github(path, query = "") {
   const url = "https://api.github.com/repos/" + path + query;
+  const token = process.env.GITHUB_TOKEN || process.env.PATCH_DOCKET_GITHUB_TOKEN;
+  const headers = { "Accept": "application/vnd.github+json", "User-Agent": "patch-docket-explorer" };
+  if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch(url, {
     redirect: "error", signal: AbortSignal.timeout(9500),
-    headers: { "Accept": "application/vnd.github+json", "User-Agent": "patch-docket-explorer" },
+    headers,
   });
   if (!response.ok) {
     const status = response.status === 403 ? 429 : response.status;
@@ -148,6 +152,25 @@ async function sourceGraph(slug, paths) {
     scope:"Bounded observed source imports, not complete runtime architecture." };
 }
 
+
+async function readManifestBodies(slug, paths) {
+  // A small, bounded set of configuration sources gives the component model
+  // verifiable identities without fetching and interpreting arbitrary files.
+  const chosen = paths.filter(path =>
+    /(^|\/)(package\.json|docker-compose\.ya?ml|compose\.ya?ml|pyproject\.toml|go\.mod|cargo\.toml)$/i.test(path)
+    && !/\/(node_modules|vendor|dist|build)\//i.test("/"+path)
+    && path.split("/").length <= 4
+  ).slice(0,6);
+  const contents = await Promise.all(chosen.map(async path => {
+    try {
+      const data = await github(slug + "/contents/" + path.split("/").map(encodeURIComponent).join("/"));
+      if(data.encoding !== "base64" || data.size > 30000) return null;
+      return [path,Buffer.from(data.content,"base64").toString("utf8")];
+    } catch {return null;}
+  }));
+  return Object.fromEntries(contents.filter(Boolean));
+}
+
 async function observedChecks(slug, sha) {
   try {
     const result = await github(slug + "/commits/" + sha + "/check-runs", "?per_page=50");
@@ -219,15 +242,22 @@ export default async function handler(req,res) {
     const tracked = (tree.tree || []).filter(x => x.type === "blob" && typeof x.path === "string").map(x=>x.path);
     const truncated = Boolean(tree.truncated) || tracked.length > 3000;
     const trackedPaths = tracked.slice(0, 3000);
-    const relationGraph = await sourceGraph(slug, trackedPaths);
+    const [relationGraph,manifestBodies] = await Promise.all([sourceGraph(slug, trackedPaths),readManifestBodies(slug,trackedPaths)]);
+    const architectureV2 = architectureModel(trackedPaths, relationGraph.edges, manifestBodies);
     const commits = [];
-    for (const [index, recent] of latest.entries()) {
+    // Bound concurrency to avoid a single large sequential serverless request.
+    const commitBatches = [];
+    for(let offset=0;offset<latest.length;offset+=3) commitBatches.push(latest.slice(offset,offset+3));
+    for(const batch of commitBatches){
+      const batchResults = await Promise.all(batch.map(async recent => {
       const sha = recent.sha;
-      if (!/^[a-f0-9]{40}$/.test(sha)) continue;
-      const detail = await github(slug + "/commits/" + sha);
+      if (!/^[a-f0-9]{40}$/.test(sha)) return null;
+      const [detail,checks] = await Promise.all([
+        github(slug + "/commits/" + sha),
+        observedChecks(slug,sha)
+      ]);
       const files = detail.files || [], stats = detail.stats || {};
-      const checks = await observedChecks(slug, sha);
-      commits.push({
+      return {
         sha,short_sha:sha.slice(0,7),
         message:(recent.commit?.message || "").split("\n")[0].slice(0,180),
         date:recent.commit?.author?.date || null,
@@ -237,13 +267,15 @@ export default async function handler(req,res) {
         model_risk: observedModelRisk(files),
         ci_status: checks.state,
         checks,
-      });
+      };
+      }));
+      commits.push(...batchResults.filter(Boolean));
     }
     return res.status(200).json({
       repository:{full_name:owner+"/"+repo,description:info.description || "",name:repo,
         url:"https://github.com/"+owner+"/"+repo,stars:info.stargazers_count || 0,
         default_branch:info.default_branch,archived:Boolean(info.archived)},
-      architecture:{...architecture(trackedPaths,truncated),source_relationships:relationGraph},commits,
+      architecture:{...architecture(trackedPaths,truncated),source_relationships:relationGraph, system:architectureV2},commits,
       assessment:{result:"not_verified",message:"Repository metadata only. Tests/builds/security not verified."},
       limits:["Selected commits sampled; available checks queried for every selected commit",
         "Source imports are a bounded sample, not complete runtime architecture",
