@@ -1,38 +1,77 @@
-# Repository intelligence implementation plan
+# Repository intelligence — implementation and acceptance checklist
 
-## Completed in first increment
-- [x] Select last 5 or last 10 commits from public explorer.
-- [x] Validate selected commit count in API rather than silently clamping it.
-- [x] Request available GitHub check runs for each selected commit.
-- [x] Correct stale npm landing copy.
+Updated: 2026-12-29. **Checked means implemented in the repository, not a guarantee of production-grade accuracy.** A new version must pass CI and external smoke before release.
 
-## Next: credible system architecture
-- [ ] Extract executable/service entrypoints from package scripts, framework route declarations and deployment manifests.
-- [ ] Extract package/module relationships with AST/Tree-sitter, and infrastructure relationships from Docker Compose and workflows.
-- [ ] Represent typed components (frontend, API, worker, DB, package, external service) and typed edges (static import, declared dependency, observed call, declared service connection, inference).
-- [ ] Attach source path, line, extraction method, confidence and coverage to every edge. Never fabricate runtime connections.
-- [ ] Render grouped, navigable React Flow architecture using ELK layout, search, filters, evidence side panel, export and meaningful empty/partial states.
-- [ ] Build concise newcomer explanations grounded in manifests, READMEs and discovered entrypoints. Optional LLM summarization must cite evidence.
-- [ ] Evaluate extracted graphs against manually reviewed Python, JS/TS and polyglot repositories.
+## Product workflows
 
-## Commit analysis and scalability
-- [ ] Implement all-commit analysis as a paginated asynchronous job with persisted progress, cancellation, quota/rate limits and per-repo budgets.
-- [ ] Query both check-runs and commit statuses; distinguish failing, passing, pending, missing and inaccessible.
-- [ ] Handle large commits, truncated trees, missing patch data, rename paths and explicit abstention.
-- [ ] Separate confirmed CI observations, deterministic static findings and experimental ML ranks.
+- [x] Two-column responsive landing: CLI on the left, public GitHub exploration on the right.
+- [x] Verified published npm v0.6.1 install command remains visible and copyable.
+- [x] Public repository URL validation; only public GitHub API endpoints are contacted.
+- [x] Last 5 / last 10 commit selection and matching API validation.
+- [x] Paged history beyond 10 commits, 10 records per explicit user request, up to a bounded 1,000 pages.
+- [x] Each selected commit includes actual check-run evidence when available; legacy commit status fallback is supported.
+- [x] Confirmed CI outcomes, patch heuristics and SZZ research ranking appear as separate evidence.
+- [x] Explicit model abstention when GitHub patch features are incomplete.
+- [x] CI state summary, language-file distribution and sampled commit-size chart.
+- [ ] Durable automatic all-history indexing with persistent progress/cancellation and resumable state. Current page-by-page browsing is usable but **not** a persistent background scan.
 
-## ML and CLI
-- [ ] Unify npm/Python CLI command contracts, ensure offline local analysis is always useful.
-- [ ] Test optional remote ML feature-only inference with explicit opt-in, timeout and offline fallback.
-- [ ] Collect explicit developer feedback with provenance and privacy controls.
-- [ ] Version feedback datasets and train candidates; require independent repository-disjoint and temporal evaluation before deployment.
-- [ ] Do not train automatically on self-generated predictions or describe the current SZZ ranker as a reliable CI-failure predictor.
+## Evidence-backed architecture, not decorative flowcharts
 
-## Security, credentials, deployment
-Public GitHub repositories can be read without a user token. Unauthenticated GitHub REST API limits make large scans impractical. For production use a server-side least-privilege GitHub App installation token or a narrowly scoped fine-grained token, stored in Vercel environment variables. Never commit it or send it to the browser. Private repositories require explicit authorization.
+- [x] Real tracked components and monorepo-aware grouping (`apps/web`, `apps/api`, etc.).
+- [x] Typed nodes for source components, manifests, Docker/Compose services, database schema files and observed route declarations.
+- [x] Typed relationships for cross-component imports, manifest containment, declared Compose dependencies and route declarations.
+- [x] Source path, line and extraction method on every relationship.
+- [x] Conservative manifest-content parsing: names, package scripts, dependency/framework clues.
+- [x] Sampled Python/JS route-declaration detection; clearly distinguished from verified runtime registration.
+- [x] Interactive React Flow diagram with zoom, pan, filtering, node evidence inspector and source links.
+- [x] Downloadable editable Mermaid architecture source.
+- [x] Newcomer-oriented guide, linked manifests/configuration and clear coverage/limitation labels.
+- [x] Synthetic architecture regression fixtures and live source graph checks on Requests/Flask.
+- [ ] Complete AST/Tree-sitter import coverage of every public source file: hosted scanning is deliberately bounded.
+- [ ] ELK-based layout, manual group collapse and PNG/SVG download beyond current editable Mermaid export.
+- [ ] Independent, human-labeled service-topology accuracy benchmark across diverse ecosystems. Current tests validate observed source evidence, not runtime dependency truth.
 
-No new model is required to *extract* architecture. Prefer deterministic parsers and manifests; an optional LLM may explain grounded evidence. The existing SZZ model is deployed but externally did not generalize to predicting CI failures.
+## Local CLI and ML
 
-- [ ] Add caching, job-level authentication, abuse protection and rate-limit-aware queues.
-- [ ] Verify Windows/Linux tests, production smoke tests, performance and accessible UI.
-- [ ] Publish npm patch only after CLI regression tests and executable version checks.
+- [x] Offline local Git overview with bounded terminal output.
+- [x] Full Python, JS/TS and bounded C++ analysis via locally installed Python engine.
+- [x] Opt-in numeric-only deployed SZZ scoring through `scan --ml`, with network timeout and local fallback.
+- [x] Explicit local finding feedback (`feedback add`/`feedback summary`), ignored by Git and **not used as unreviewed training labels**.
+- [x] Weekly GitHub Actions collection/evaluation of observed upstream CI proxy outcomes.
+- [x] Cohort merger with SHA deduplication, conflict exclusion and dataset provenance.
+- [x] Separate CI-outcome training candidates with minimum-label, multi-repository and held-out evaluation gates; candidate artifacts require human review.
+- [x] No automatic replacement of deployed SZZ baseline from candidate scores or self-generated predictions.
+- [ ] A scientifically justified, independently validated new model that accurately predicts real defects. The existing SZZ model's external CI proxy ROC-AUC was about 0.46, so claims of precision would be misleading.
+- [ ] Full unattended continuous learning and automatic production promotion. These are intentionally blocked until trusted, reviewed labels and robust drift/evaluation evidence exist.
+
+## Deployment, security and release
+
+- [x] Vercel-hosted public explorer and portable SZZ model (no Render sleep dependency).
+- [x] GitHub API credentials supported **server-side only** via `GITHUB_TOKEN` or `PATCH_DOCKET_GITHUB_TOKEN` when configured; not needed for initial public repo demos.
+- [x] Bounded file samples, max page and per-request commit count, no execution of untrusted public repository source.
+- [x] GitHub Actions CI and unit/evaluation workflows for incremental changes.
+- [ ] Authenticated durable job queue, caching with provider budgets, tenant-specific rate limiting and background cancellations.
+- [ ] Independent load/performance/security assessment at monorepo scale.
+- [ ] npm registry v0.6.2 publication from the owner's npm account; v0.6.1 remains the last confirmed published release until then.
+- [ ] Final v0.6.2 clean-install check after authenticated publication.
+
+## Testing
+
+```powershell
+git pull --ff-only origin main
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev,web,languages]"
+python -m pytest -q
+cd web
+npm install
+npm test
+npm run build
+cd ..
+cd npm
+npm test
+npm pack --dry-run
+```
+
+Run the local dashboard with `python scripts/run_dashboard.py`, or test the deployed site at https://patch-docket.vercel.app. Enter `psf/requests` and `pallets/flask`; select 5, 10, then paginated history and inspect the architecture's source evidence.
+
+**Known API constraint:** Without an authorized server-side GitHub token, public GitHub rate limits can stop large analyses. Do not put tokens in this repository, npm package or browser bundle.

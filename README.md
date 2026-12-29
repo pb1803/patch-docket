@@ -88,6 +88,15 @@ python -m patch_docket architecture --repo . --format mermaid --output architect
 
 This command reads tracked source from the local Git index, subject to the source-size and repository-size caps. Mermaid is a static, editable export—not a verified runtime service diagram.
 
+## Repository intelligence v2 (development branch)
+
+The ongoing GitHub source now adds a side-by-side CLI/public-repository landing, 5/10 commit selection and explicitly paged deeper history, observed check-run/status evidence, a typed source/manifest/Compose architecture graph with source links and editable Mermaid export, a newcomer guide, and grounded activity/CI charts.
+
+The local Python engine also supports private opt-in feedback records. A separate controlled CI-outcome candidate training pipeline has repository-disjoint gates and **does not** retrain or promote a model from its own predictions.
+
+See [the implementation checklist](docs/REPOSITORY_INTELLIGENCE_PLAN.md) and [continual-learning safeguards](docs/CONTINUOUS_LEARNING.md). The npm source candidate has advanced to **0.6.2**, but the website intentionally continues to advertise published **0.6.1** until the account owner publishes and verifies the next package.
+
+These source features require successful CI and deployed integration checks before a release claim.
 ## Public web explorer
 
 **Website:** https://patch-docket.vercel.app
