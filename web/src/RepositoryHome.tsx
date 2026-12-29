@@ -107,13 +107,14 @@ export default function RepositoryHome() {
       </div>
     </header>
     <main>
-      <section className="pd-cli-hero" aria-label="Patch Docket CLI">
-        <div className="pd-cli-intro">
+      <section className="pd-entry-grid" aria-label="Patch Docket entry points">
+        <div className="pd-cli-column">
+          <div className="pd-cli-intro">
           <span className="pd-kicker">PATCH DOCKET / DEVELOPER TOOL</span>
           <h1>Understand what changed.<span>Before it ships.</span></h1>
           <p>Inspect staged Git changes from your terminal. Then explore public repositories in the browser.</p>
         </div>
-        <div className="pd-terminal-card">
+          <div className="pd-terminal-card">
           <div className="pd-command-kicker"><Terminal size={16}/> 01 / INSTALL THE CLI <span>Node.js 20+</span></div>
           <div className="pd-command-line"><code>{INSTALL_COMMAND}</code><button aria-label="Copy CLI install command" onClick={() => copyCommand("install")}>{copied === "install" ? <Check size={17}/> : <Copy size={17}/>} {copied === "install" ? "Copied" : "Copy"}</button></div>
           <p>Published on npm. Local analysis works offline; remote ML scoring is optional.</p>
@@ -121,9 +122,8 @@ export default function RepositoryHome() {
           <div className="pd-secondary-command"><span>03 / ARCHITECTURE</span><code>{ARCHITECTURE_COMMAND}</code><button aria-label="Copy architecture command" onClick={() => copyCommand("architecture")}>{copied === "architecture" ? <Check size={15}/> : <Copy size={15}/>}</button></div>
           <p className="pd-compiler-note">Try <code>patch-docket psf/requests</code> for public commits. The CLI uses the full Python engine automatically when installed in your active environment.</p>
         </div>
-      </section>
-      <div className="pd-mode-divider"><span>OR EXPLORE A GITHUB REPOSITORY</span></div>
-      <section className="pd-hero">
+        </div>
+      <section className="pd-hero pd-hero-entry" aria-label="Public repository explorer">
         <span className="pd-kicker">REPOSITORY INTELLIGENCE</span>
         <h2>Explore any public project.<span>Understand its structure.</span></h2>
         <p>Explore how a public GitHub project is organized, and find recent changes worth reviewing.</p>
@@ -135,6 +135,7 @@ export default function RepositoryHome() {
         <div className="pd-commit-scope"><label htmlFor="pd-commit-count">Commit history</label><select id="pd-commit-count" value={commitScope} onChange={e => setCommitScope(e.target.value === "all" ? "all" : e.target.value === "10" ? 10 : 5)}><option value="5">Last 5 commits</option><option value="10">Last 10 commits</option><option value="all">Full history · load in pages</option></select><span>{commitScope==="all"?"Review history 10 commits at a time to respect GitHub quotas.":"Available CI evidence is inspected for selected commits."}</span></div>
         <div className="pd-privacy"><ShieldCheck size={14}/> Public repositories only · Read-only · Never executes project code</div>
         {error && <div className="pd-error" role="alert">{error}</div>}
+      </section>
       </section>
       {!report && <div className="pd-explain">
         <div><Layers3 size={21}/><strong>Structure</strong><p>Explore folders, languages and frameworks inferred from tracked files.</p></div>
