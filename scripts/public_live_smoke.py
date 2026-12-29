@@ -33,7 +33,7 @@ def run(base: str = "https://patch-docket.vercel.app") -> dict:
     for repo in REPOS:
         response = session.post(
             base + "/api/public/analyze",
-            json={"repository_url": repo, "recent_commits": 3},
+            json={"repository_url": repo, "recent_commits": 5},
             timeout=80,
         )
         if response.status_code == 429:

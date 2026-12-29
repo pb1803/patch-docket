@@ -149,7 +149,7 @@ def scan(payload: ScanRequest) -> dict:
 
 class PublicAnalyzeRequest(BaseModel):
     repository_url: str = Field(min_length=3, max_length=512)
-    recent_commits: int = Field(default=5, ge=1, le=6)
+    recent_commits: int = Field(default=5, ge=1, le=10)
 
 
 @app.post("/api/public/analyze")

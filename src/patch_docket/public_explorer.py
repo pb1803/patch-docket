@@ -16,7 +16,7 @@ import requests
 
 USER_AGENT = "Patch-Docket/0.6-public-explorer"
 REPO_SLUG = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
-MAX_COMMITS = 6
+MAX_COMMITS = 10
 MAX_FILES = 3000
 REQUEST_TIMEOUT = (4, 10)
 
@@ -325,7 +325,7 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS,
             "review": classify_commit(patch_files, stats),
             "commit_signature_verified": checks.get("verified") if isinstance(checks, dict) else None,
             "ci_status": "not_checked",
-            "checks": github_checks(api, sha, client) if deep and index < 3 else {
+            "checks": github_checks(api, sha, client) if deep and index < max_commits else {
                 "state": "not_checked", "checks": [], "note": "Commit checks not requested."},
         })
     return {
@@ -348,7 +348,7 @@ def analyze_public(value: str, *, session=None, max_commits: int = MAX_COMMITS,
         },
         "limits": [
             "Only the most recent commits are sampled; full history is not audited.",
-            "Only the newest three commits have GitHub check-run evidence inspected.",
+            "Available check-run evidence was inspected for each selected commit.",
             "Architecture is inferred from tracked paths and manifests, not an execution graph.",
             "Review priority is a transparent heuristic, not a trained-model score.",
             "GitHub API availability and rate limits may restrict public inspection.",
