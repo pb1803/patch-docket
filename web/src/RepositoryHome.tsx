@@ -23,7 +23,7 @@ function humanDate(raw: string | null): string {
   const date = new Date(raw);
   return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleDateString();
 }
-const INSTALL_COMMAND = "npm install -g github:pb1803/patch-docket";
+const INSTALL_COMMAND = "npm install -g patch-docket-cli@0.6.1";
 const USAGE_COMMAND = "patch-docket scan";
 const ARCHITECTURE_COMMAND = "patch-docket architecture";
 export default function RepositoryHome() {

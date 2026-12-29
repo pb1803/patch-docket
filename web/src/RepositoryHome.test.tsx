@@ -25,7 +25,7 @@ describe("public repository landing", () => {
     expect((screen.getByRole("button", { name: /Analyze repo/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: /Local analysis/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy CLI install command" })).toBeTruthy();
-    expect(screen.getByText("npm install -g github:pb1803/patch-docket")).toBeTruthy();
+    expect(screen.getByText("npm install -g patch-docket-cli@0.6.1")).toBeTruthy();
   });
   it("loads actual API report and preserves honest readiness status", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => mock })));

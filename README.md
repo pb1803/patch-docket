@@ -37,10 +37,10 @@ Patch Docket combines two complementary workflows:
 
 ## Quick start — CLI
 
-**Option 1: install the CLI directly from GitHub.** This is a tested source installation and works even before the package is published to npm:
+**Option 1: install the published npm CLI.** The registry package is `patch-docket-cli`; its executable command is `patch-docket`:
 
 ```bash
-npm install -g github:pb1803/patch-docket
+npm install -g patch-docket-cli@0.6.1
 ```
 
 Run it in a Git repository after staging changes:
@@ -62,7 +62,7 @@ Print all commands:
 patch-docket --help
 ```
 
-> The standalone Node CLI has zero third-party runtime dependencies. Without the Python engine it displays Git change statistics; **full source-symbol analysis requires the Python package** in the current environment. The command transparently detects the engine when available.
+> For a GitHub-source alternative, run `npm install -g github:pb1803/patch-docket`. The standalone Node CLI has zero third-party runtime dependencies. Without the Python engine it displays Git change statistics; **full source-symbol analysis requires the Python package** in the current environment. The command transparently detects the engine when available.
 
 **Option 2: unlock Python/JavaScript/TypeScript/C++ source-level analysis.**
 

@@ -75,7 +75,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log("  Source-level Python/JS/TS/C++ impact: install the Python engine for full output.");
     return 0;
   }
-  if (parsed.mode === "version") { console.log("0.6.0"); return 0; }
+  if (parsed.mode === "version") { console.log("0.6.1"); return 0; }
   if (parsed.mode === "invalid") throw new Error("Run npx patch-docket-cli --help");
   if (parsed.mode === "architecture") {
     const args = ["-m", "patch_docket", "architecture", "--repo", ".", "--format", "mermaid"];
