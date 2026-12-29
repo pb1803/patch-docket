@@ -5,7 +5,7 @@ import { parseArgs, parseGithubRepo, parseNumstat, extractModelFeatures } from "
 describe("npm CLI contract", () => {
   it("defaults to simple staged scan", () => {
     assert.deepEqual(parseArgs([]), { mode: "scan", ml: false });
-    assert.deepEqual(parseArgs(["scan"]), { mode: "scan" });
+    assert.deepEqual(parseArgs(["scan"]), { mode: "scan", ml: false });
     assert.deepEqual(parseArgs(["scan", "--ml"]), { mode: "scan", ml: true });
     assert.equal(parseArgs(["scan", "--unknown"]).mode, "invalid");
     assert.deepEqual(parseArgs(["architecture"]), { mode: "architecture" });
