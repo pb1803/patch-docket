@@ -285,3 +285,5 @@ export default async function handler(req,res) {
     return res.status(error.status || 400).json({detail:error.message || "GitHub analysis failed"});
   }
 }
+
+export { priority, commitFeatures };
