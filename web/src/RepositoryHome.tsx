@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, ArrowUpRight, Copy, Check, Terminal, GitBranch, Layers3, Search, ShieldCheck } from "lucide-react";
 import AdvancedApp from "./App";
 import PublicArchitectureGraph from "./PublicArchitectureGraph";
+import SystemArchitectureGraph, {type ArchitectureSystem} from "./SystemArchitectureGraph";
+import "./system-architecture.css";
 import "./repository-home.css";
 
 type Commit = { sha: string; short_sha: string; message: string; date: string | null; url: string;
@@ -14,7 +16,8 @@ type Report = {
   architecture: { tracked_file_count: number; tree_truncated: boolean; technologies: string[];
     languages: { name: string; files: number }[];
     components: { name: string; file_count: number; languages: string[] }[];
-    source_relationships?: { edges: { from: string; to: string; evidence_line: number }[]; sources_inspected: number; scope: string } };
+    source_relationships?: { edges: { from: string; to: string; evidence_line: number }[]; sources_inspected: number; scope: string };
+    system?: ArchitectureSystem };
   commits: Commit[];
   assessment: { result: string; message: string };
 };
@@ -123,11 +126,12 @@ export default function RepositoryHome() {
         </div>
         <div className="pd-columns">
           <section className="pd-panel"><span className="pd-eyebrow">01 / PROJECT STRUCTURE</span><h3>Architecture overview</h3>
-            <p className="pd-hint">Inferred from folders and manifest files, not verified runtime connections.</p>
+            <p className="pd-hint">A typed evidence-backed architecture model. Select components to inspect declarations and source links; the graph is not a verified runtime topology.</p>
             <div className="pd-tags">{report.architecture.technologies.map(t => <span key={t}>{t}</span>)}</div>
             {report.architecture.components.map(folder => <div className="pd-folder" key={folder.name}>
               <Layers3 size={17}/><div><strong>{folder.name}</strong><small>{folder.languages.join(", ") || "Mixed file types"}</small></div><span>{folder.file_count} files</span>
             </div>)}
+            {report.architecture.system && <SystemArchitectureGraph system={report.architecture.system} repository={report.repository.full_name} branch={report.repository.default_branch}/>}
             {report.architecture.source_relationships?.edges?.length ? <div className="pd-source-graph"><strong>Source dependency diagram</strong><small>Static imports in sampled files, not runtime service topology.</small><PublicArchitectureGraph relations={report.architecture.source_relationships.edges} repository={report.repository.full_name}/></div> : null}
             {report.architecture.source_relationships && <div className="pd-relationships">
               <strong>Observed source relationships</strong>
