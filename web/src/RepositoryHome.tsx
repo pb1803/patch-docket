@@ -128,7 +128,7 @@ export default function RepositoryHome() {
             {report.architecture.components.map(folder => <div className="pd-folder" key={folder.name}>
               <Layers3 size={17}/><div><strong>{folder.name}</strong><small>{folder.languages.join(", ") || "Mixed file types"}</small></div><span>{folder.file_count} files</span>
             </div>)}
-            {report.architecture.source_relationships?.edges?.length ? <div className="pd-source-graph"><strong>Source dependency diagram</strong><small>Static imports in sampled files, not runtime service topology.</small><PublicArchitectureGraph relations={report.architecture.source_relationships.edges}/></div> : null}
+            {report.architecture.source_relationships?.edges?.length ? <div className="pd-source-graph"><strong>Source dependency diagram</strong><small>Static imports in sampled files, not runtime service topology.</small><PublicArchitectureGraph relations={report.architecture.source_relationships.edges} repository={report.repository.full_name}/></div> : null}
             {report.architecture.source_relationships && <div className="pd-relationships">
               <strong>Observed source relationships</strong>
               <small>{report.architecture.source_relationships.sources_inspected} source files inspected · bounded sample</small>

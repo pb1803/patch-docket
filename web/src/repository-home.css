@@ -89,3 +89,5 @@
 @media(prefers-reduced-motion:reduce){.pd-public *, .pd-public *::before,.pd-public *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .pd-commit-scope{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;color:#18243b;font-size:13px}.pd-commit-scope select{padding:10px 12px;border:1px solid #d5ddec;border-radius:8px;background:#fff;color:#18243b;font:inherit}.pd-commit-scope span{color:#64738a;font-size:12px}
+
+.pd-architecture-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}.pd-architecture-tools input,.pd-architecture-tools select{border:1px solid #d9e1f0;border-radius:8px;padding:9px;background:white;color:#26344f;max-width:100%}.pd-architecture-tools span{font-size:12px;color:#66748c}.pd-architecture-evidence{border:1px solid #d9e1f0;border-radius:9px;padding:12px;margin:12px 0;background:#f8faff;overflow-wrap:anywhere}.pd-architecture-evidence p,.pd-architecture-disclaimer{font-size:12px;color:#586781}.pd-architecture-evidence a{font-size:12px;color:#485fc7}
