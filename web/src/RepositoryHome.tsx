@@ -3,6 +3,8 @@ import { ArrowRight, ArrowUpRight, Copy, Check, Terminal, GitBranch, Layers3, Se
 import AdvancedApp from "./App";
 import PublicArchitectureGraph from "./PublicArchitectureGraph";
 import SystemArchitectureGraph, {type ArchitectureSystem} from "./SystemArchitectureGraph";
+import RepositoryInsights from "./RepositoryInsights";
+import "./repository-insights.css";
 import "./system-architecture.css";
 import "./repository-home.css";
 
@@ -19,7 +21,7 @@ type Report = {
     source_relationships?: { edges: { from: string; to: string; evidence_line: number }[]; sources_inspected: number; scope: string };
     system?: ArchitectureSystem };
   commits: Commit[];
-  assessment: { result: string; message: string };
+  assessment: { result: string; message: string; ci_summary?: {failed:number;passed:number;pending:number;unverified:number;checked_commits:number;verdict:string;explanation:string} };
 };
 function humanDate(raw: string | null): string {
   if (!raw) return "Unknown date";
@@ -150,6 +152,7 @@ export default function RepositoryHome() {
           <div><span>Commits sampled</span><strong>{report.commits.length}</strong></div>
           <div><span>GitHub stars</span><strong>{report.repository.stars}</strong></div>
         </div>
+        <RepositoryInsights commits={report.commits} languages={report.architecture.languages} ci={report.assessment.ci_summary}/>
         <div className="pd-columns">
           <section className="pd-panel"><span className="pd-eyebrow">01 / PROJECT STRUCTURE</span><h3>Architecture overview</h3>
             <p className="pd-hint">A typed evidence-backed architecture model. Select components to inspect declarations and source links; the graph is not a verified runtime topology.</p>
